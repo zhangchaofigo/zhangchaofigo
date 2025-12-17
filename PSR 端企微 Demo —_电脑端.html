@@ -1,0 +1,4666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康管理师企微端PC版 - 患者管理平台</title>
+    <!-- 引入ECharts图表库 -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        /* ====== 全局样式重置 ====== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", "思源黑体", sans-serif;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            color: #333333;
+            font-size: 14px;
+        }
+
+        /* ====== 主容器 - 占据浏览器可视区域90% ====== */
+        .main-container {
+            width: 90vw;
+            height: 90vh;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            display: flex;
+            position: relative;
+        }
+
+        /* ====== 左侧患者列表板块 (20%) ====== */
+        .patient-list-section {
+            width: 20%;
+            background-color: #ffffff;
+            border-right: 1px solid #e6e6e6;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .patient-list-header {
+            padding: 16px;
+            border-bottom: 1px solid #e6e6e6;
+        }
+
+        .patient-list-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333333;
+            margin-bottom: 8px;
+        }
+
+        .patient-search {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .patient-search:focus {
+            outline: none;
+            border-color: #1677ff;
+        }
+
+        .patient-list-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0;
+        }
+
+        /* 企微风格滚动条 */
+        .patient-list-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .patient-list-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .patient-list-container::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+
+        .patient-list-container::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        .patient-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .patient-item:hover {
+            background-color: #f0f7ff;
+        }
+
+        .patient-item.active {
+            background-color: #e6f4ff;
+            border-left: 3px solid #1677ff;
+        }
+
+        .patient-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            background-color: #1677ff;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+
+        .patient-info {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .patient-name {
+            font-weight: 600;
+            color: #333333;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .patient-detail {
+            font-size: 12px;
+            color: #666666;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .patient-last-message {
+            font-size: 12px;
+            color: #999999;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ====== 中间聊天板块 (50%) ====== */
+        .chat-section {
+            width: 50%;
+            display: flex;
+            flex-direction: column;
+            background-color: #ffffff;
+            border-right: 1px solid #e6e6e6;
+        }
+
+        .chat-header {
+            padding: 16px;
+            border-bottom: 1px solid #e6e6e6;
+            display: flex;
+            align-items: center;
+        }
+
+        .chat-patient-info {
+            display: flex;
+            align-items: center;
+        }
+
+        .chat-patient-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            background-color: #52c41a;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 12px;
+        }
+
+        .chat-patient-name {
+            font-weight: 600;
+            font-size: 16px;
+            color: #333333;
+        }
+
+        .chat-patient-status {
+            font-size: 12px;
+            color: #52c41a;
+            margin-left: 8px;
+        }
+
+        .chat-messages-container {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            background-color: #f5f7fa;
+        }
+
+        .message-item {
+            margin-bottom: 16px;
+            display: flex;
+        }
+
+        .message-item.manager {
+            justify-content: flex-end;
+        }
+
+        .message-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .message-patient .message-avatar {
+            background-color: #1677ff;
+            color: white;
+            margin-right: 8px;
+        }
+
+        .message-manager .message-avatar {
+            background-color: #07c160;
+            color: white;
+            margin-left: 8px;
+            order: 2;
+        }
+
+        .message-content {
+            max-width: 70%;
+        }
+
+        .message-patient .message-content {
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .message-manager .message-content {
+            display: flex;
+            align-items: flex-start;
+            flex-direction: row-reverse;
+        }
+
+        .message-bubble {
+            padding: 12px;
+            border-radius: 6px;
+            background-color: white;
+            font-size: 14px;
+            line-height: 1.5;
+            position: relative;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+    .message-bubble2 {
+            padding: 12px;
+            border-radius: 6px;
+            background-color: #e6f4ff;
+            font-size: 14px;
+            line-height: 1.5;
+            position: relative;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .message-patient .message-bubble {
+            background-color: #ffffff;
+            border: 1px solid #e6e6e6;
+            color: #333333;
+            border-top-left-radius: 0;
+        }
+
+        .message-manager .message-bubble {
+            background-color: #e6f4ff; /* 修改为浅蓝色 */
+            color: #333333;
+            border: 1px solid #bae0ff;
+            border-top-right-radius: 0;
+        }
+
+        .message-time {
+            font-size: 12px;
+            color: #999999;
+            margin-top: 4px;
+        }
+
+        .message-patient .message-time {
+            text-align: left;
+            margin-left: 12px;
+        }
+
+        .message-manager .message-time {
+            text-align: right;
+            margin-right: 12px;
+        }
+
+        .message-actions {
+            display: flex;
+            margin-top: 4px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .message-item:hover .message-actions {
+            opacity: 1;
+        }
+
+        .message-action-btn {
+            background: none;
+            border: none;
+            color: #999999;
+            font-size: 12px;
+            margin-right: 8px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .message-action-btn:hover {
+            color: #1677ff;
+        }
+
+        /* 卡片消息样式 */
+        .card-message {
+            border: 1px solid #e6e6e6;
+            border-radius: 8px;
+            background-color: white;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+
+        .card-header {
+            padding: 12px;
+            background-color: #f5f7fa;
+            border-bottom: 1px solid #e6e6e6;
+            display: flex;
+            align-items: center;
+        }
+
+        .card-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+            font-size: 12px;
+        }
+
+        .card-title {
+            font-weight: 600;
+            color: #333333;
+        }
+
+        .card-content {
+            padding: 12px;
+        }
+
+        .card-footer {
+            padding: 8px 12px;
+            background-color: #fafafa;
+            border-top: 1px solid #f0f0f0;
+            font-size: 12px;
+            color: #999999;
+        }
+
+        .chat-input-container {
+            padding: 16px;
+            border-top: 1px solid #e6e6e6;
+            background-color: #ffffff;
+        }
+
+        .chat-input-toolbar {
+            display: flex;
+            margin-bottom: 8px;
+        }
+
+        .chat-tool-btn {
+            background: none;
+            border: none;
+            color: #666666;
+            font-size: 18px;
+            margin-right: 12px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .chat-tool-btn:hover {
+            color: #1677ff;
+        }
+
+        .chat-input {
+            width: 100%;
+            min-height: 80px;
+            padding: 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: #1677ff;
+        }
+
+        .chat-input-actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+        }
+
+        /* ====== 右侧侧边栏板块 (30%) ====== */
+        .sidebar-section {
+            width: 30%;
+            display: flex;
+            flex-direction: column;
+            background-color: #ffffff;
+            overflow: hidden;
+        }
+
+        .sidebar-tabs {
+            display: flex;
+            border-bottom: 1px solid #e6e6e6;
+            background-color: #f5f7fa;
+            position: relative;
+        }
+
+        .sidebar-tab {
+            flex: 1;
+            padding: 14px 0;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            font-size: 14px;
+            color: #666666;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .sidebar-tab:hover {
+            color: #333333;
+        }
+
+        .sidebar-tab.active {
+            color: #1677ff;
+            border-bottom-color: #1677ff;
+            font-weight: 600;
+        }
+
+        .tab-badge {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background-color: #ff4d4f;
+            color: white;
+            font-size: 10px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        /* 侧边栏滚动条 */
+        .sidebar-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .sidebar-content::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+
+        .sidebar-content::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        /* ====== 右侧TAB内容通用样式 ====== */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333333;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .section-subtitle {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333333;
+            margin: 16px 0 8px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            color: #666666;
+            font-size: 14px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #1677ff;
+        }
+
+        .form-control.readonly {
+            background-color: #f5f5f5;
+            border-color: #e6e6e6;
+            color: #999999;
+        }
+
+        /* ====== TAB0: 光动力治疗样式 ====== */
+        .light-therapy-tabs {
+            display: flex;
+            border-bottom: 1px solid #e6e6e6;
+            margin-bottom: 16px;
+        }
+
+        .light-therapy-tab {
+            padding: 12px 16px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            font-size: 14px;
+            color: #666666;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .light-therapy-tab.active {
+            color: #1677ff;
+            border-bottom-color: #1677ff;
+            font-weight: 600;
+        }
+
+        .therapy-stage-container {
+            margin-top: 16px;
+        }
+
+        .therapy-progress {
+            position: relative;
+            margin: 24px 0;
+        }
+
+        /* 更新治疗进度显示样式 - 模仿图片 */
+        .therapy-progress-display {
+            background-color: #f0f9ff;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0 30px;
+            border: 1px solid #bae0ff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e6f4ff;
+        }
+
+        .progress-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1677ff;
+        }
+
+        .progress-time {
+            font-size: 16px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .therapy-stages {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+            padding-top: 10px;
+        }
+
+        .therapy-stages::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: #e6e6e6;
+            z-index: 1;
+        }
+
+        .stage-item {
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            flex: 1;
+        }
+
+        .stage-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: white;
+            border: 2px solid #e6e6e6;
+            margin: 0 auto 8px;
+            position: relative;
+            z-index: 3;
+        }
+
+        .stage-dot.active {
+            background-color: #1677ff;
+            border-color: #1677ff;
+        }
+
+        .stage-dot.completed {
+            background-color: #52c41a;
+            border-color: #52c41a;
+        }
+
+        .stage-name {
+            font-size: 14px;
+            color: #333333;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+
+        .stage-duration {
+            font-size: 12px;
+            color: #666666;
+        }
+
+        .current-stage-info {
+            background-color: #f6ffed;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 20px;
+            border-left: 4px solid #52c41a;
+        }
+
+        .current-stage-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+
+        .current-stage-desc {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .countdown-container {
+            background-color: #fff7e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: center;
+            border: 1px solid #ffd591;
+        }
+
+        .countdown-title {
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .countdown-display {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .countdown-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .countdown-value {
+            width: 50px;
+            height: 50px;
+            background-color: #1677ff;
+            color: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .countdown-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* 治疗结束提示页面 */
+        .therapy-completed {
+            background-color: #f6ffed;
+            border-radius: 12px;
+            padding: 40px 20px;
+            margin: 20px 0;
+            text-align: center;
+            border: 1px solid #b7eb8f;
+            display: none;
+        }
+
+        .therapy-completed-icon {
+            font-size: 48px;
+            color: #52c41a;
+            margin-bottom: 20px;
+        }
+
+        .therapy-completed-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+        }
+
+        .therapy-completed-desc {
+            color: #666;
+            font-size: 16px;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .therapy-completed-info {
+            background-color: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 0 auto 24px;
+            max-width: 400px;
+            text-align: left;
+            border: 1px solid #e6e6e6;
+        }
+
+        .adverse-reactions {
+            margin-top: 24px;
+        }
+
+        .reaction-item {
+            padding: 12px;
+            border: 1px solid #e6e6e6;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            background-color: #fafafa;
+        }
+
+        .reaction-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .reaction-type {
+            font-weight: 600;
+            color: #333333;
+        }
+
+        .reaction-time {
+            font-size: 12px;
+            color: #999999;
+        }
+
+        .reaction-content {
+            color: #666666;
+            font-size: 14px;
+        }
+
+        /* 治疗记录时间轴样式 */
+        .therapy-record-timeline {
+            position: relative;
+            padding-left: 20px;
+            margin-top: 16px;
+        }
+
+        .therapy-record-timeline::before {
+            content: '';
+            position: absolute;
+            left: 7px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #e6e6e6;
+        }
+
+        .therapy-record-item {
+            position: relative;
+            margin-bottom: 24px;
+            padding-left: 20px;
+        }
+
+        .therapy-record-item::before {
+            content: '';
+            position: absolute;
+            left: -13px;
+            top: 0;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #1677ff;
+            border: 2px solid white;
+            box-shadow: 0 0 0 3px #e6f4ff;
+        }
+
+        .therapy-record-date {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333333;
+            margin-bottom: 4px;
+        }
+
+        .therapy-record-content {
+            background-color: #fafafa;
+            border-radius: 6px;
+            padding: 12px;
+            border-left: 4px solid #1677ff;
+        }
+
+        .therapy-record-title {
+            font-weight: 600;
+            color: #333333;
+            margin-bottom: 8px;
+        }
+
+        .therapy-record-desc {
+            color: #666666;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        /* ====== 按钮样式 ====== */
+        .btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background-color: #1677ff;
+            color: white;
+            border-color: #1677ff;
+        }
+
+        .btn-primary:hover {
+            background-color: #4096ff;
+            border-color: #4096ff;
+        }
+
+        .btn-primary:active {
+            background-color: #0958d9;
+            border-color: #0958d9;
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background-color: #ffffff;
+            color: #333333;
+            border-color: #d9d9d9;
+        }
+
+        .btn-secondary:hover {
+            background-color: #f5f5f5;
+            border-color: #bfbfbf;
+        }
+
+        .btn-secondary:active {
+            background-color: #e6e6e6;
+            transform: scale(0.98);
+        }
+
+        .btn-success {
+            background-color: #52c41a;
+            color: white;
+            border-color: #52c41a;
+        }
+
+        .btn-success:hover {
+            background-color: #73d13d;
+            border-color: #73d13d;
+        }
+
+        .btn-warning {
+            background-color: #faad14;
+            color: white;
+            border-color: #faad14;
+        }
+
+        .btn-warning:hover {
+            background-color: #ffc53d;
+            border-color: #ffc53d;
+        }
+
+        .btn-danger {
+            background-color: #ff4d4f;
+            color: white;
+            border-color: #ff4d4f;
+        }
+
+        .btn-danger:hover {
+            background-color: #ff7875;
+            border-color: #ff7875;
+        }
+
+        .btn-sm {
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-group .btn {
+            flex: 1;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn:disabled:hover {
+            background-color: inherit;
+            border-color: inherit;
+            transform: none;
+        }
+
+        /* ====== TAB1: AI助手样式 ====== */
+        .ai-input-group {
+            margin-bottom: 16px;
+        }
+
+        .ai-answer-container {
+            margin-top: 16px;
+        }
+
+        .ai-answer-editor {
+            width: 100%;
+            min-height: 200px;
+            padding: 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+            margin-bottom: 12px;
+        }
+
+        .ai-answer-editor:focus {
+            outline: none;
+            border-color: #1677ff;
+        }
+
+        .ai-toolbar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .ai-tool-btn {
+            background: none;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .ai-tool-btn:hover {
+            background-color: #f5f5f5;
+            border-color: #bfbfbf;
+        }
+
+        .ai-answer-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #1677ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* ====== TAB2: 患者健康档案样式 ====== */
+        .health-record-tabs {
+            display: flex;
+            border-bottom: 1px solid #e6e6e6;
+            margin-bottom: 16px;
+            overflow-x: auto;
+        }
+
+        .health-record-tab {
+            padding: 12px 16px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            font-size: 14px;
+            color: #666666;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .health-record-tab:hover {
+            color: #333333;
+        }
+
+        .health-record-tab.active {
+            color: #1677ff;
+            border-bottom-color: #1677ff;
+            font-weight: 600;
+        }
+
+        .health-record-content {
+            min-height: 300px;
+        }
+
+        .record-tab-content {
+            display: none;
+        }
+
+        .record-tab-content.active {
+            display: block;
+        }
+
+        /* 基本信息卡片样式 */
+        .basic-info-card {
+            border: 1px solid #e6e6e6;
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: white;
+        }
+
+        .basic-info-header {
+            padding: 16px;
+            background-color: #f5f7fa;
+            border-bottom: 1px solid #e6e6e6;
+            display: flex;
+            align-items: center;
+        }
+
+        .basic-info-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            background-color: #1677ff;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            margin-right: 16px;
+        }
+
+        .basic-info-main {
+            flex: 1;
+        }
+
+        .basic-info-name {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333333;
+            margin-bottom: 4px;
+        }
+
+        .basic-info-meta {
+            display: flex;
+            gap: 16px;
+            font-size: 14px;
+            color: #666666;
+            margin-bottom: 8px;
+        }
+
+        .basic-info-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .basic-info-body {
+            padding: 16px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .basic-info-field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .field-label {
+            font-size: 12px;
+            color: #999999;
+            margin-bottom: 4px;
+        }
+
+        .field-value {
+            font-size: 14px;
+            color: #333333;
+            font-weight: 500;
+        }
+
+        .health-record-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 300px;
+            margin-bottom: 24px;
+        }
+
+        .time-filter {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .time-filter-btn {
+            padding: 4px 12px;
+            background: none;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #666666;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .time-filter-btn:hover {
+            border-color: #1677ff;
+            color: #1677ff;
+        }
+
+        .time-filter-btn.active {
+            background-color: #1677ff;
+            border-color: #1677ff;
+            color: white;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .data-table th {
+            background-color: #fafafa;
+            font-weight: 600;
+            color: #333333;
+        }
+
+        .data-table tr:hover {
+            background-color: #fafafa;
+        }
+
+        /* 随访时间轴样式 */
+        .followup-timeline {
+            position: relative;
+            padding-left: 20px;
+            margin-top: 16px;
+        }
+
+        .followup-timeline::before {
+            content: '';
+            position: absolute;
+            left: 7px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #e6e6e6;
+        }
+
+        .followup-item {
+            position: relative;
+            margin-bottom: 24px;
+            padding-left: 20px;
+        }
+
+        .followup-item::before {
+            content: '';
+            position: absolute;
+            left: -13px;
+            top: 0;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #1677ff;
+            border: 2px solid white;
+            box-shadow: 0 0 0 3px #e6f4ff;
+        }
+
+        .followup-item.completed::before {
+            background-color: #52c41a;
+            box-shadow: 0 0 0 3px #f6ffed;
+        }
+
+        .followup-item.delayed::before {
+            background-color: #faad14;
+            box-shadow: 0 0 0 3px #fff7e6;
+        }
+
+        .followup-item.cancelled::before {
+            background-color: #ff4d4f;
+            box-shadow: 0 0 0 3px #fff2f0;
+        }
+
+        .followup-date {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333333;
+            margin-bottom: 4px;
+        }
+
+        .followup-content {
+            background-color: #fafafa;
+            border-radius: 6px;
+            padding: 12px;
+            border-left: 4px solid #1677ff;
+        }
+
+        .followup-content.completed {
+            border-left-color: #52c41a;
+        }
+
+        .followup-content.delayed {
+            border-left-color: #faad14;
+        }
+
+        .followup-content.cancelled {
+            border-left-color: #ff4d4f;
+        }
+
+        .followup-title {
+            font-weight: 600;
+            color: #333333;
+            margin-bottom: 8px;
+        }
+
+        .followup-desc {
+            color: #666666;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .followup-status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        /* ====== TAB3: 方案管理样式 ====== */
+        .plan-subtabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .plan-subtab {
+            padding: 8px 16px;
+            background-color: #f5f5f5;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            color: #666666;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .plan-subtab:hover {
+            background-color: #e6e6e6;
+            color: #333333;
+        }
+
+        .plan-subtab.active {
+            background-color: #1677ff;
+            color: white;
+        }
+
+        .plan-content {
+            display: none;
+        }
+
+        .plan-content.active {
+            display: block;
+        }
+
+        .plan-list {
+            margin-top: 16px;
+        }
+
+        .plan-item {
+            padding: 12px;
+            border: 1px solid #e6e6e6;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .plan-item:hover {
+            border-color: #1677ff;
+            background-color: #f0f7ff;
+        }
+
+        .plan-info {
+            flex: 1;
+        }
+
+        .plan-name {
+            font-weight: 600;
+            color: #333333;
+            margin-bottom: 4px;
+        }
+
+        .plan-meta {
+            font-size: 12px;
+            color: #999999;
+        }
+
+        .plan-status {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 8px;
+        }
+
+        .plan-status.draft {
+            background-color: #f5f5f5;
+            color: #999999;
+        }
+
+        .plan-status.pushed {
+            background-color: #f6ffed;
+            color: #52c41a;
+        }
+
+        .plan-status.withdrawn {
+            background-color: #fff2e8;
+            color: #fa541c;
+        }
+
+        .plan-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* 量表选择样式 */
+        .scale-selection {
+            margin: 16px 0;
+            padding: 16px;
+            background-color: #fafafa;
+            border-radius: 8px;
+            border: 1px solid #e6e6e6;
+        }
+
+        .scale-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .scale-item {
+            padding: 8px 16px;
+            background-color: white;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .scale-item:hover {
+            border-color: #1677ff;
+            color: #1677ff;
+        }
+
+        .scale-item.selected {
+            background-color: #e6f4ff;
+            border-color: #1677ff;
+            color: #1677ff;
+            font-weight: 500;
+        }
+
+        .scale-item i {
+            margin-right: 6px;
+        }
+
+        /* 详细方案页面 */
+        .plan-detail-content {
+            min-height: 300px;
+        }
+
+        .plan-section {
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .timeline-task {
+            padding: 12px;
+            background-color: #fafafa;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border-left: 4px solid #1677ff;
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .task-title {
+            font-weight: 600;
+            color: #333333;
+        }
+
+        .task-date {
+            font-size: 12px;
+            color: #666666;
+        }
+
+        .task-content {
+            color: #666666;
+            font-size: 14px;
+        }
+
+        /* 营养食谱样式 */
+        .recipe-week {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .recipe-day {
+            border: 1px solid #e6e6e6;
+            border-radius: 6px;
+            padding: 8px;
+            background-color: #fafafa;
+            min-height: 200px;
+        }
+
+        .recipe-day-title {
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 8px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #f0f0f0;
+            color: #333333;
+            font-size: 13px;
+        }
+
+        .recipe-meal {
+            margin-bottom: 8px;
+        }
+
+        .recipe-meal-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #666666;
+            margin-bottom: 2px;
+        }
+
+        .recipe-meal-content {
+            font-size: 11px;
+            color: #999999;
+            line-height: 1.3;
+        }
+
+        /* 运动处方样式 */
+        .exercise-plan {
+            padding: 16px;
+            background-color: #fafafa;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            border-left: 4px solid #52c41a;
+        }
+
+        .exercise-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background-color: white;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border: 1px solid #e6e6e6;
+        }
+
+        .exercise-icon {
+            width: 32px;
+            height: 32px;
+            background-color: #1677ff;
+            border-radius: 4px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            font-weight: bold;
+        }
+
+        .exercise-info {
+            flex: 1;
+        }
+
+        .exercise-name {
+            font-weight: 600;
+            color: #333333;
+            margin-bottom: 2px;
+        }
+
+        .exercise-duration {
+            font-size: 12px;
+            color: #666666;
+        }
+
+        .video-placeholder {
+            width: 100%;
+            height: 200px;
+            background-color: #000;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            margin-bottom: 16px;
+            position: relative;
+        }
+
+        .video-controls {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 12px;
+        }
+
+        .video-btn {
+            padding: 8px 16px;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .video-btn:hover {
+            background-color: rgba(0, 0, 0, 0.9);
+        }
+
+        /* 心理健康样式 */
+        .mental-health-content {
+            padding: 16px;
+            background-color: #fafafa;
+            border-radius: 8px;
+            border-left: 4px solid #722ed1;
+        }
+
+        .mental-tip {
+            padding: 12px;
+            background-color: white;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            border: 1px solid #e6e6e6;
+        }
+
+        .mental-tip-title {
+            font-weight: 600;
+            color: #333333;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+
+        .mental-tip-title i {
+            margin-right: 8px;
+            color: #722ed1;
+        }
+
+        .mental-tip-content {
+            color: #666666;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .push-list {
+            margin-top: 16px;
+        }
+
+        .push-item {
+            padding: 12px;
+            border: 1px solid #e6e6e6;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+
+        .push-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .push-title {
+            font-weight: 600;
+            color: #333333;
+        }
+
+        .push-tags {
+            display: flex;
+            gap: 4px;
+        }
+
+        .push-tag {
+            font-size: 11px;
+            padding: 1px 6px;
+            border-radius: 10px;
+            background-color: #f0f0f0;
+            color: #666666;
+        }
+
+        .push-content {
+            color: #666666;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .push-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        /* ====== TAB4: 消息提醒样式 ====== */
+        .reminder-filter {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .reminder-list {
+            margin-top: 16px;
+        }
+
+        .reminder-item {
+            padding: 12px;
+            border-left: 4px solid #faad14;
+            background-color: #fafafa;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .reminder-item:hover {
+            background-color: #f5f5f5;
+        }
+
+        .reminder-item.unread {
+            border-left-color: #ff4d4f;
+            background-color: #fff2f0;
+        }
+
+        .reminder-item.unread:hover {
+            background-color: #ffeae6;
+        }
+
+        .reminder-item.processed {
+            border-left-color: #52c41a;
+            background-color: #f6ffed;
+        }
+
+        .reminder-item.processed:hover {
+            background-color: #eeffdd;
+        }
+
+        .reminder-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .reminder-title {
+            font-weight: 600;
+            color: #333333;
+        }
+
+        .reminder-time {
+            font-size: 12px;
+            color: #999999;
+        }
+
+        .reminder-content {
+            color: #666666;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .reminder-patient {
+            font-size: 12px;
+            color: #1677ff;
+            margin-bottom: 4px;
+        }
+
+        .reminder-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .processing-record {
+            margin-top: 16px;
+            padding: 16px;
+            background-color: #fafafa;
+            border-radius: 6px;
+            border: 1px solid #e6e6e6;
+        }
+
+        .processing-textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            font-size: 14px;
+            resize: vertical;
+            margin-bottom: 12px;
+        }
+
+        .processing-textarea:focus {
+            outline: none;
+            border-color: #1677ff;
+        }
+
+        /* 处理记录页面 */
+        .processing-record-list {
+            margin-top: 16px;
+        }
+
+        .processing-record-item {
+            padding: 12px;
+            border: 1px solid #e6e6e6;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            background-color: #fafafa;
+        }
+
+        .processing-record-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .processing-record-title {
+            font-weight: 600;
+            color: #333333;
+        }
+
+        .processing-record-time {
+            font-size: 12px;
+            color: #999999;
+        }
+
+        .processing-record-content {
+            color: #666666;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .processing-record-action {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 16px;
+        }
+
+        /* ====== 状态标签样式 ====== */
+        .status-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-pending {
+            background-color: #fff7e6;
+            color: #fa8c16;
+        }
+
+        .status-completed {
+            background-color: #f6ffed;
+            color: #52c41a;
+        }
+
+        .status-delayed {
+            background-color: #fff2e8;
+            color: #fa541c;
+        }
+
+        .status-draft {
+            background-color: #f5f5f5;
+            color: #999999;
+        }
+
+        .status-pushed {
+            background-color: #e6f7ff;
+            color: #1890ff;
+        }
+
+        /* ====== 响应式调整 ====== */
+        @media (max-width: 1200px) {
+            .main-container {
+                width: 95vw;
+                height: 95vh;
+            }
+        }
+
+        @media (max-width: 992px) {
+            body {
+                padding: 10px;
+            }
+            
+            .main-container {
+                width: 98vw;
+                height: 98vh;
+            }
+            
+            .basic-info-body {
+                grid-template-columns: 1fr;
+            }
+            
+            .recipe-week {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .therapy-stages {
+                flex-wrap: wrap;
+            }
+            
+            .stage-item {
+                flex: 0 0 25%;
+                margin-bottom: 15px;
+            }
+            
+            .countdown-display {
+                gap: 10px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                flex-direction: column;
+                height: auto;
+                min-height: 95vh;
+            }
+            
+            .patient-list-section,
+            .chat-section,
+            .sidebar-section {
+                width: 100%;
+                height: auto;
+            }
+            
+            .patient-list-section,
+            .chat-section {
+                border-right: none;
+                border-bottom: 1px solid #e6e6e6;
+            }
+            
+            .patient-list-section {
+                height: 200px;
+            }
+            
+            .chat-section {
+                height: 400px;
+            }
+            
+            .sidebar-section {
+                height: 400px;
+            }
+            
+            .recipe-week {
+                grid-template-columns: 1fr;
+            }
+            
+            .therapy-stages {
+                justify-content: space-around;
+            }
+            
+            .stage-item {
+                flex: 0 0 45%;
+            }
+            
+            .countdown-display {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .countdown-item {
+                flex: 0 0 30%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 主容器 -->
+    <div class="main-container" id="mainContainer">
+        <!-- 左侧患者列表板块 (20%) -->
+        <div class="patient-list-section">
+            <div class="patient-list-header">
+                <h2>企业微信——医渡科技</h2>
+                <input type="text" class="patient-search" placeholder="搜索患者姓名...">
+            </div>
+            <div class="patient-list-container" id="patientList">
+                <!-- 患者列表将通过JavaScript动态生成 -->
+            </div>
+        </div>
+
+        <!-- 中间聊天板块 (50%) -->
+        <div class="chat-section">
+            <div class="chat-header">
+                <div class="chat-patient-info">
+                    <div class="chat-patient-avatar" id="currentPatientAvatar">李</div>
+                    <div>
+                        <div class="chat-patient-name" id="currentPatientName">李四 (CIN2级术后)</div>
+                        <div class="chat-patient-status">HPV16阳性 | 锥切术后3个月</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-messages-container" id="chatMessages">
+                <!-- 聊天消息将通过JavaScript动态生成 -->
+            </div>
+            
+            <div class="chat-input-container">
+                <div class="chat-input-toolbar">
+                    <button class="chat-tool-btn" title="发送文件">📎</button>
+                    <button class="chat-tool-btn" title="发送图片">🖼️</button>
+                    <button class="chat-tool-btn" title="表情">😊</button>
+                </div>
+                <textarea class="chat-input" id="chatInput" placeholder="输入消息...（提示：可从右侧AI助手一键引用内容）"></textarea>
+                <div class="chat-input-actions">
+                    <div>
+                        <button class="btn btn-secondary btn-sm" id="clearChatBtn">清空输入</button>
+                    </div>
+                    <div>
+                        <button class="btn btn-primary" id="sendMessageBtn">发送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧侧边栏板块 (30%) -->
+        <div class="sidebar-section">
+            <!-- TAB导航 -->
+            <div class="sidebar-tabs">
+                <button class="sidebar-tab active" data-tab="light-therapy">
+                    光动力治疗
+                    <span class="tab-badge" id="lightTherapyBadge">3</span>
+                </button>
+                <button class="sidebar-tab" data-tab="ai-assistant">AI助手</button>
+                <button class="sidebar-tab" data-tab="health-record">健康档案</button>
+                <button class="sidebar-tab" data-tab="plan-management">方案管理</button>
+                <button class="sidebar-tab" data-tab="message-reminder">
+                    消息提醒
+                    <span class="tab-badge" id="messageReminderBadge">5</span>
+                </button>
+            </div>
+            
+            <!-- TAB内容区域 -->
+            <div class="sidebar-content">
+                <!-- TAB0: 光动力治疗 -->
+                <div class="tab-content active" id="light-therapy">
+                    <h3 class="section-title">光动力治疗</h3>
+                    
+                    <div class="light-therapy-tabs">
+                        <button class="light-therapy-tab active" data-therapy-tab="in-treatment">治疗中</button>
+                        <button class="light-therapy-tab" data-therapy-tab="records">治疗记录</button>
+                    </div>
+                    
+                    <div class="therapy-tab-content">
+                        <!-- 治疗中子页面 -->
+                        <div class="therapy-subtab active" id="in-treatment">
+                            <!-- 治疗结束提示页面 -->
+                            <div class="therapy-completed" id="therapyCompleted">
+                                <div class="therapy-completed-icon">✅</div>
+                                <div class="therapy-completed-title">治疗已完成</div>
+                                <div class="therapy-completed-desc">患者李四的光动力治疗已顺利结束，总治疗时长11小时。</div>
+                                <div class="therapy-completed-info">
+                                    <div><strong>治疗信息：</strong></div>
+                                    <div>患者：李四</div>
+                                    <div>治疗类型：第3次光动力治疗</div>
+                                    <div>开始时间：2024-04-15 10:00</div>
+                                    <div>结束时间：2024-04-15 21:00</div>
+                                    <div>不良反应：轻微灼烧感、局部红肿</div>
+                                </div>
+                                <div class="btn-group">
+                                    <button class="btn btn-primary" id="reviewTherapyBtn">查看治疗总结</button>
+                                    <button class="btn btn-secondary" id="scheduleNextBtn">安排下次治疗</button>
+                                </div>
+                            </div>
+                            
+                            <div id="therapyInProgress">
+                                <div class="section-subtitle">当前治疗进度</div>
+                                
+                                <!-- 更新后的治疗进度显示 -->
+                                <div class="therapy-progress-display">
+                                    <div class="progress-header">
+                                        <div class="progress-title">治疗进度</div>
+                                        <div class="progress-time">已进行 3小时 25分钟</div>
+                                    </div>
+                                    
+                                    <div class="therapy-stages">
+                                        <div class="stage-item">
+                                            <div class="stage-dot completed"></div>
+                                            <div class="stage-name">涂药准备</div>
+                                            <div class="stage-duration">15分钟</div>
+                                        </div>
+                                        
+                                        <div class="stage-item">
+                                            <div class="stage-dot completed"></div>
+                                            <div class="stage-name">缓冲期</div>
+                                            <div class="stage-duration">45分钟</div>
+                                        </div>
+                                        
+                                        <div class="stage-item">
+                                            <div class="stage-dot active"></div>
+                                            <div class="stage-name">自然吸收</div>
+                                            <div class="stage-duration">5小时</div>
+                                        </div>
+                                        
+                                        <div class="stage-item">
+                                            <div class="stage-dot"></div>
+                                            <div class="stage-name">光照治疗</div>
+                                            <div class="stage-duration">5小时</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="current-stage-info">
+                                        <div class="current-stage-title">当前阶段：自然吸收期</div>
+                                        <div class="current-stage-desc">药物正在组织中自然吸收，请患者保持舒适体位，避免剧烈活动。</div>
+                                    </div>
+                                    
+                                    <div class="countdown-container">
+                                        <div class="countdown-title">剩余时间</div>
+                                        <div class="countdown-display">
+                                            <div class="countdown-item">
+                                                <div class="countdown-value">01</div>
+                                                <div class="countdown-label">小时</div>
+                                            </div>
+                                            <div class="countdown-item">
+                                                <div class="countdown-value">35</div>
+                                                <div class="countdown-label">分钟</div>
+                                            </div>
+                                            <div class="countdown-item">
+                                                <div class="countdown-value">22</div>
+                                                <div class="countdown-label">秒</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="section-subtitle">患者不良反应上报</div>
+                                <div class="adverse-reactions">
+                                    <div class="reaction-item">
+                                        <div class="reaction-header">
+                                            <div class="reaction-type">轻微灼烧感</div>
+                                            <div class="reaction-time">2024-04-15 14:30</div>
+                                        </div>
+                                        <div class="reaction-content">患者反馈在光照治疗开始后感到轻微灼烧感，程度可耐受</div>
+                                    </div>
+                                    <div class="reaction-item">
+                                        <div class="reaction-header">
+                                            <div class="reaction-type">局部红肿</div>
+                                            <div class="reaction-time">2024-04-15 15:20</div>
+                                        </div>
+                                        <div class="reaction-content">治疗区域出现轻微红肿，无疼痛感</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="health-record-actions">
+                                    <button class="btn btn-primary" id="updateTherapyBtn">更新治疗进度</button>
+                                    <button class="btn btn-secondary" id="viewAllReactionsBtn">查看全部不良反应</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 治疗记录子页面 -->
+                        <div class="therapy-subtab" id="records" style="display: none;">
+                            <div class="section-subtitle">治疗记录时间轴</div>
+                            <div class="therapy-record-timeline">
+                                <div class="therapy-record-item">
+                                    <div class="therapy-record-date">2024-04-15 10:00</div>
+                                    <div class="therapy-record-content">
+                                        <div class="therapy-record-title">第3次光动力治疗开始</div>
+                                        <div class="therapy-record-desc">医生涂药准备阶段，患者无明显不适</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="therapy-record-item">
+                                    <div class="therapy-record-date">2024-04-15 10:45</div>
+                                    <div class="therapy-record-content">
+                                        <div class="therapy-record-title">进入缓冲期</div>
+                                        <div class="therapy-record-desc">药物初步吸收，患者状态稳定</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="therapy-record-item">
+                                    <div class="therapy-record-date">2024-04-15 11:30</div>
+                                    <div class="therapy-record-content">
+                                        <div class="therapy-record-title">开始自然吸收期</div>
+                                        <div class="therapy-record-desc">药物深度吸收阶段，预计持续5小时</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="therapy-record-item">
+                                    <div class="therapy-record-date">2024-04-15 14:30</div>
+                                    <div class="therapy-record-content">
+                                        <div class="therapy-record-title">不良反应上报</div>
+                                        <div class="therapy-record-desc">患者反馈轻微灼烧感，已记录并持续观察</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="therapy-record-item">
+                                    <div class="therapy-record-date">2024-04-15 15:20</div>
+                                    <div class="therapy-record-content">
+                                        <div class="therapy-record-title">不良反应上报</div>
+                                        <div class="therapy-record-desc">治疗区域出现轻微红肿，无疼痛感</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="section-subtitle" style="margin-top: 24px;">历史治疗记录</div>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>治疗日期</th>
+                                        <th>治疗方案</th>
+                                        <th>治疗时长</th>
+                                        <th>不良反应</th>
+                                        <th>疗效评估</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>2024-03-20</td>
+                                        <td>光动力治疗第1次</td>
+                                        <td>11小时</td>
+                                        <td>无</td>
+                                        <td>良好</td>
+                                    </tr>
+                                    <tr>
+                                        <td>2024-04-05</td>
+                                        <td>光动力治疗第2次</td>
+                                        <td>11小时</td>
+                                        <td>轻微灼烧感</td>
+                                        <td>良好</td>
+                                    </tr>
+                                    <tr>
+                                        <td>2024-04-15</td>
+                                        <td>光动力治疗第3次</td>
+                                        <td>进行中</td>
+                                        <td>局部红肿</td>
+                                        <td>待评估</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            
+                            <div class="health-record-actions">
+                                <button class="btn btn-secondary" id="backToTherapyBtn">返回治疗中</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- TAB1: AI助手 -->
+                <div class="tab-content" id="ai-assistant">
+                    <h3 class="section-title">AI助手</h3>
+                    <div class="form-group">
+                        <label class="form-label">输入关于患者的问题：</label>
+                        <textarea class="form-control" id="aiQuestion" rows="3" placeholder="例如：CIN2级患者术后复查频率应该如何安排？HPV阳性患者日常需要注意什么？"></textarea>
+                    </div>
+                    
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="generateAnswerBtn">
+                            <span id="generateText">生成答案</span>
+                        </button>
+                        <button class="btn btn-secondary" id="clearQuestionBtn">清空问题</button>
+                    </div>
+                    
+                    <div class="ai-answer-container" id="aiAnswerContainer" style="display: none;">
+                        <div class="section-subtitle">AI生成的答案：</div>
+                        
+                        <div class="ai-toolbar">
+                            <button class="ai-tool-btn" id="boldTextBtn" title="加粗">B</button>
+                            <button class="ai-tool-btn" id="underlineTextBtn" title="下划线">U</button>
+                            <button class="ai-tool-btn" id="clearFormatBtn" title="清除格式">清除格式</button>
+                        </div>
+                        
+                        <div class="form-group">
+                            <textarea class="ai-answer-editor" id="aiAnswerEditor" rows="8"></textarea>
+                        </div>
+                        
+                        <div class="ai-answer-actions">
+                            <button class="btn btn-primary" id="sendToChatBtn">一键引用发送</button>
+                            <button class="btn btn-secondary" id="saveAnswerBtn">保存答案</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- TAB2: 患者健康档案 -->
+                <div class="tab-content" id="health-record">
+                    <h3 class="section-title">患者健康档案</h3>
+                    
+                    <div class="health-record-tabs">
+                        <button class="health-record-tab active" data-record-tab="basic-info">基本信息</button>
+                        <button class="health-record-tab" data-record-tab="medical-info">医疗信息</button>
+                        <button class="health-record-tab" data-record-tab="health-data">健康数据</button>
+                        <button class="health-record-tab" data-record-tab="follow-up">随访计划</button>
+                    </div>
+                    
+                    <div class="health-record-content">
+                        <!-- 基本信息子标签 -->
+                        <div class="record-tab-content active" id="basic-info">
+                            <div class="basic-info-card">
+                                <div class="basic-info-header">
+                                    <div class="basic-info-avatar" id="patientCardAvatar">李</div>
+                                    <div class="basic-info-main">
+                                        <div class="basic-info-name" id="patientCardName">李四</div>
+                                        <div class="basic-info-meta">
+                                            <span>性别: 女</span>
+                                            <span>年龄: 38岁</span>
+                                            <span>联系方式: 138****5678</span>
+                                        </div>
+                                        <div class="basic-info-tags">
+                                            <span class="patient-tag" style="background-color: #fff2e8; color: #fa541c;">HPV16阳性</span>
+                                            <span class="patient-tag" style="background-color: #f6ffed; color: #52c41a;">CIN2级</span>
+                                            <span class="patient-tag" style="background-color: #e6f7ff; color: #1890ff;">锥切术后3个月</span>
+                                            <span class="patient-tag" style="background-color: #f9f0ff; color: #722ed1;">光动力治疗中</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="basic-info-body">
+                                    <div class="basic-info-field">
+                                        <div class="field-label">HPV分型</div>
+                                        <div class="field-value">HPV16阳性</div>
+                                    </div>
+                                    <div class="basic-info-field">
+                                        <div class="field-label">TCT结果</div>
+                                        <div class="field-value">ASC-H</div>
+                                    </div>
+                                    <div class="basic-info-field">
+                                        <div class="field-label">病变分级</div>
+                                        <div class="field-value">CIN2级</div>
+                                    </div>
+                                    <div class="basic-info-field">
+                                        <div class="field-label">手术史</div>
+                                        <div class="field-value">宫颈锥切术(LEEP刀)</div>
+                                    </div>
+                                    <div class="basic-info-field">
+                                        <div class="field-label">手术日期</div>
+                                        <div class="field-value">2023-10-15</div>
+                                    </div>
+                                    <div class="basic-info-field">
+                                        <div class="field-label">末次随访</div>
+                                        <div class="field-value">2024-01-20</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="health-record-actions">
+                                <button class="btn btn-secondary" id="editBasicInfoBtn">编辑</button>
+                                <button class="btn btn-primary" id="saveBasicInfoBtn" style="display: none;">保存</button>
+                                <button class="btn btn-secondary" id="cancelEditBasicInfoBtn" style="display: none;">取消</button>
+                            </div>
+                        </div>
+                        
+                        <!-- 医疗信息子标签 -->
+                        <div class="record-tab-content" id="medical-info">
+                            <div class="form-group">
+                                <label class="form-label">既往病史 (宫颈相关)</label>
+                                <div class="form-control readonly" style="min-height: 60px;">慢性宫颈炎5年，HPV感染2年</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">手术史</label>
+                                <div class="form-control readonly" style="min-height: 60px;">2023年10月行宫颈锥切术 (LEEP刀)</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">用药记录</label>
+                                <div class="form-control readonly" style="min-height: 60px;">术后使用干扰素栓剂3个月，口服维生素C、维生素E</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">就诊记录</label>
+                                <div class="data-table">
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>时间</th>
+                                                <th>类型</th>
+                                                <th>结果</th>
+                                                <th>医生</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>2023-10-15</td>
+                                                <td>锥切手术</td>
+                                                <td>病理结果：CIN2级</td>
+                                                <td>张医生</td>
+                                            </tr>
+                                            <tr>
+                                                <td>2024-01-20</td>
+                                                <td>术后复查</td>
+                                                <td>HPV16阳性，TCT正常</td>
+                                                <td>王医生</td>
+                                            </tr>
+                                            <tr>
+                                                <td>2024-04-18</td>
+                                                <td>3个月复查</td>
+                                                <td>HPV载量下降，TCT正常</td>
+                                                <td>李医生</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <div class="health-record-actions">
+                                <button class="btn btn-secondary" id="addMedicalRecordBtn">添加记录</button>
+                            </div>
+                        </div>
+                        
+                        <!-- 健康数据子标签 -->
+                        <div class="record-tab-content" id="health-data">
+                            <div class="time-filter">
+                                <button class="time-filter-btn active" data-period="week">周</button>
+                                <button class="time-filter-btn" data-period="month">月</button>
+                                <button class="time-filter-btn" data-period="quarter">季度</button>
+                            </div>
+                            
+                            <div class="section-subtitle">HPV载量变化趋势</div>
+                            <div class="chart-container" id="hpvChart"></div>
+                            
+                            <div class="section-subtitle">TCT检查结果记录</div>
+                            <div class="data-table">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>检查时间</th>
+                                            <th>检查类型</th>
+                                            <th>结果</th>
+                                            <th>医生建议</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>2023-09-10</td>
+                                            <td>TCT检查</td>
+                                            <td>ASC-H</td>
+                                            <td>建议阴道镜检查</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2023-10-08</td>
+                                            <td>阴道镜+活检</td>
+                                            <td>CIN2级</td>
+                                            <td>建议锥切手术</td>
+                                        </tr>
+                                        <tr>
+                                            <td>2024-01-20</td>
+                                            <td>术后复查TCT</td>
+                                            <td>正常</td>
+                                            <td>3个月后复查HPV</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <div class="health-record-actions">
+                                <button class="btn btn-secondary" id="addHealthDataBtn">添加数据</button>
+                                <button class="btn btn-primary" id="exportHealthDataBtn">导出数据</button>
+                            </div>
+                        </div>
+                        
+                        <!-- 随访计划子标签 -->
+                        <div class="record-tab-content" id="follow-up">
+                            <div class="section-subtitle">随访计划时间轴</div>
+                            
+                            <div class="followup-timeline">
+                                <div class="followup-item completed">
+                                    <div class="followup-date">2023-10-22 (术后第7天)</div>
+                                    <div class="followup-content completed">
+                                        <div class="followup-title">复查白带常规</div>
+                                        <div class="followup-desc">检查白带清洁度，评估有无感染</div>
+                                        <div class="followup-status status-completed">已完成</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="followup-item completed">
+                                    <div class="followup-date">2023-10-29 (术后第14天)</div>
+                                    <div class="followup-content completed">
+                                        <div class="followup-title">阴道镜检查</div>
+                                        <div class="followup-desc">评估创面愈合情况，检查有无出血、感染</div>
+                                        <div class="followup-status status-completed">已完成</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="followup-item completed">
+                                    <div class="followup-date">2024-01-20 (术后第90天)</div>
+                                    <div class="followup-content completed">
+                                        <div class="followup-title">复查HPV/TCT</div>
+                                        <div class="followup-desc">评估病毒载量和细胞学变化</div>
+                                        <div class="followup-status status-completed">已完成</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="followup-item">
+                                    <div class="followup-date">2024-04-20 (计划)</div>
+                                    <div class="followup-content">
+                                        <div class="followup-title">术后6个月全面复查</div>
+                                        <div class="followup-desc">HPV、TCT、阴道镜全面检查</div>
+                                        <div class="followup-status status-pending">待执行</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="followup-item">
+                                    <div class="followup-date">2024-07-20 (计划)</div>
+                                    <div class="followup-content">
+                                        <div class="followup-title">术后9个月HPV复查</div>
+                                        <div class="followup-desc">监测HPV载量变化</div>
+                                        <div class="followup-status status-pending">待执行</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="followup-item">
+                                    <div class="followup-date">2024-10-20 (计划)</div>
+                                    <div class="followup-content">
+                                        <div class="followup-title">术后1年全面复查</div>
+                                        <div class="followup-desc">HPV、TCT、阴道镜全面检查</div>
+                                        <div class="followup-status status-pending">待执行</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="health-record-actions">
+                                <button class="btn btn-primary" id="addFollowupPlanBtn">添加随访计划</button>
+                                <button class="btn btn-secondary" id="markFollowupCompleteBtn">标记为已完成</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- TAB3: 方案管理 -->
+                <div class="tab-content" id="plan-management">
+                    <h3 class="section-title">方案管理</h3>
+                    
+                    <div class="plan-subtabs">
+                        <button class="plan-subtab active" data-plan-type="follow-up">随访计划</button>
+                        <button class="plan-subtab" data-plan-type="education">智能科普</button>
+                        <button class="plan-subtab" data-plan-type="nutrition">营养食谱</button>
+                        <button class="plan-subtab" data-plan-type="exercise">运动处方</button>
+                        <button class="plan-subtab" data-plan-type="mental">心理健康</button>
+                    </div>
+                    
+                    <div class="plan-content active" id="follow-up-content">
+                        <div class="plan-section">
+                            <div class="section-subtitle">量表选择</div>
+                            <div class="scale-selection">
+                                <div class="form-group">
+                                    <label class="form-label">选择量表推送给患者：</label>
+                                    <div class="scale-list">
+                                        <div class="scale-item" data-scale="sf-36">
+                                            <i>📋</i> SF-36健康调查简表
+                                        </div>
+                                        <div class="scale-item" data-scale="phq-9">
+                                            <i>📋</i> PHQ-9抑郁症状量表
+                                        </div>
+                                        <div class="scale-item" data-scale="gad-7">
+                                            <i>📋</i> GAD-7焦虑症状量表
+                                        </div>
+                                        <div class="scale-item" data-scale="whoqol">
+                                            <i>📋</i> WHOQOL生活质量量表
+                                        </div>
+                                        <div class="scale-item" data-scale="cervical">
+                                            <i>📋</i> 宫颈癌生活质量量表
+                                        </div>
+                                        <div class="scale-item" data-scale="hpv-knowledge">
+                                            <i>📋</i> HPV相关知识问卷
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="btn-group">
+                                    <button class="btn btn-primary" id="pushScaleBtn">推送量表给患者</button>
+                                    <button class="btn btn-secondary" id="previewScaleBtn">预览量表</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="plan-section">
+                            <div class="section-subtitle">CIN2级术后随访计划</div>
+                            <div class="followup-timeline">
+                                <div class="followup-item">
+                                    <div class="followup-date">术后第7天</div>
+                                    <div class="followup-content">
+                                        <div class="followup-title">复查白带常规</div>
+                                        <div class="followup-desc">检查有无感染，评估伤口愈合情况</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="followup-item">
+                                    <div class="followup-date">术后第14天</div>
+                                    <div class="followup-content">
+                                        <div class="followup-title">阴道镜检查</div>
+                                        <div class="followup-desc">评估创面愈合情况，检查有无出血</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="followup-item">
+                                    <div class="followup-date">术后第30天</div>
+                                    <div class="followup-content">
+                                        <div class="followup-title">复查血常规</div>
+                                        <div class="followup-desc">检查炎症指标，评估身体恢复情况</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="followup-item">
+                                    <div class="followup-date">术后第90天</div>
+                                    <div class="followup-content">
+                                        <div class="followup-title">复查HPV/TCT</div>
+                                        <div class="followup-desc">评估病毒载量和细胞学变化</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="followup-item">
+                                    <div class="followup-date">术后第180天</div>
+                                    <div class="followup-content">
+                                        <div class="followup-title">全面复查</div>
+                                        <div class="followup-desc">HPV、TCT、阴道镜全面检查</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="plan-section">
+                            <div class="section-subtitle">AI生成随访计划</div>
+                            <div class="form-group">
+                                <label class="form-label">输入患者信息生成个性化随访计划</label>
+                                <textarea class="form-control" rows="3" placeholder="例如：CIN2级患者，38岁，HPV16阳性，锥切术后3个月">CIN2级患者，38岁，HPV16阳性，锥切术后3个月</textarea>
+                            </div>
+                            <div class="btn-group">
+                                <button class="btn btn-primary" id="generateFollowupBtn">AI生成随访计划</button>
+                                <button class="btn btn-secondary" id="previewFollowupBtn">预览</button>
+                            </div>
+                        </div>
+                        
+                        <div class="health-record-actions">
+                            <button class="btn btn-primary" id="pushFollowupBtn">推送给患者</button>
+                            <button class="btn btn-secondary" id="saveFollowupBtn">保存为模板</button>
+                        </div>
+                    </div>
+                    
+                    <div class="plan-content" id="education-content" style="display: none;">
+                        <div class="plan-section">
+                            <div class="section-subtitle">智能科普推送清单</div>
+                            <div class="push-list">
+                                <div class="push-item">
+                                    <div class="push-header">
+                                        <div class="push-title">术后护理注意事项</div>
+                                        <div class="push-tags">
+                                            <span class="push-tag">术后护理</span>
+                                            <span class="push-tag">CIN2级</span>
+                                        </div>
+                                    </div>
+                                    <div class="push-content">宫颈锥切术后需要注意休息，避免剧烈运动，保持外阴清洁，禁止性生活至少1个月，定期复查。</div>
+                                    <div class="push-actions">
+                                        <button class="btn btn-success btn-sm">审核通过</button>
+                                        <button class="btn btn-danger btn-sm">驳回</button>
+                                    </div>
+                                </div>
+                                <div class="push-item">
+                                    <div class="push-header">
+                                        <div class="push-title">HPV转阴的科学方法</div>
+                                        <div class="push-tags">
+                                            <span class="push-tag">HPV转阴方法</span>
+                                            <span class="push-tag">HPV16阳性</span>
+                                        </div>
+                                    </div>
+                                    <div class="push-content">HPV转阴需要增强免疫力，合理饮食，规律作息，适当运动，保持良好心态，定期复查是关键。</div>
+                                    <div class="push-actions">
+                                        <button class="btn btn-success btn-sm">审核通过</button>
+                                        <button class="btn btn-danger btn-sm">驳回</button>
+                                    </div>
+                                </div>
+                                <div class="push-item">
+                                    <div class="push-header">
+                                        <div class="push-title">宫颈癌筛查的重要性</div>
+                                        <div class="push-tags">
+                                            <span class="push-tag">健康科普</span>
+                                            <span class="push-tag">筛查指南</span>
+                                        </div>
+                                    </div>
+                                    <div class="push-content">定期进行宫颈癌筛查可以有效早期发现病变，21岁以上女性建议每3年进行一次TCT检查，30岁以上建议联合HPV检测。</div>
+                                    <div class="push-actions">
+                                        <button class="btn btn-success btn-sm">审核通过</button>
+                                        <button class="btn btn-danger btn-sm">驳回</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="plan-section">
+                            <div class="section-subtitle">AI生成科普内容</div>
+                            <div class="form-group">
+                                <label class="form-label">基于患者情况生成科普内容</label>
+                                <textarea class="form-control" rows="2" placeholder="输入患者标签和需求">HPV16阳性患者，需要术后护理和HPV转阴相关的科普内容</textarea>
+                            </div>
+                            <div class="btn-group">
+                                <button class="btn btn-primary" id="generateEducationBtn">AI生成科普</button>
+                                <button class="btn btn-secondary" id="matchContentBtn">智能匹配</button>
+                            </div>
+                        </div>
+                        
+                        <div class="health-record-actions">
+                            <button class="btn btn-primary" id="pushEducationBtn">批量推送给患者</button>
+                            <button class="btn btn-secondary" id="saveEducationBtn">保存方案</button>
+                        </div>
+                    </div>
+                    
+                    <div class="plan-content" id="nutrition-content" style="display: none;">
+                        <div class="plan-section">
+                            <div class="section-subtitle">宫颈术后营养食谱 (一周)</div>
+                            <div class="recipe-week">
+                                <div class="recipe-day">
+                                    <div class="recipe-day-title">周一</div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">早餐</div>
+                                        <div class="recipe-meal-content">燕麦粥1碗，水煮蛋1个，牛奶200ml</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">午餐</div>
+                                        <div class="recipe-meal-content">清蒸鱼100g，西兰花炒胡萝卜，米饭半碗</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">晚餐</div>
+                                        <div class="recipe-meal-content">鸡肉蔬菜汤，全麦面包1片</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">加餐</div>
+                                        <div class="recipe-meal-content">苹果1个，核桃2个</div>
+                                    </div>
+                                </div>
+                                <div class="recipe-day">
+                                    <div class="recipe-day-title">周二</div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">早餐</div>
+                                        <div class="recipe-meal-content">全麦面包2片，酸奶150g，香蕉1根</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">午餐</div>
+                                        <div class="recipe-meal-content">番茄炒蛋，清炒菠菜，米饭半碗</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">晚餐</div>
+                                        <div class="recipe-meal-content">豆腐汤，蒸南瓜，小米粥</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">加餐</div>
+                                        <div class="recipe-meal-content">橙子1个，杏仁10粒</div>
+                                    </div>
+                                </div>
+                                <div class="recipe-day">
+                                    <div class="recipe-day-title">周三</div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">早餐</div>
+                                        <div class="recipe-meal-content">小米粥1碗，蒸蛋羹，豆浆200ml</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">午餐</div>
+                                        <div class="recipe-meal-content">清炖鸡汤，炒青菜，米饭半碗</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">晚餐</div>
+                                        <div class="recipe-meal-content">鱼肉粥，凉拌黄瓜</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">加餐</div>
+                                        <div class="recipe-meal-content">梨1个，腰果8粒</div>
+                                    </div>
+                                </div>
+                                <div class="recipe-day">
+                                    <div class="recipe-day-title">周四</div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">早餐</div>
+                                        <div class="recipe-meal-content">全麦馒头1个，牛奶200ml，水煮蛋1个</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">午餐</div>
+                                        <div class="recipe-meal-content">红烧豆腐，炒西芹，米饭半碗</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">晚餐</div>
+                                        <div class="recipe-meal-content">蔬菜面条，凉拌海带丝</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">加餐</div>
+                                        <div class="recipe-meal-content">葡萄10粒，核桃2个</div>
+                                    </div>
+                                </div>
+                                <div class="recipe-day">
+                                    <div class="recipe-day-title">周五</div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">早餐</div>
+                                        <div class="recipe-meal-content">燕麦片50g，酸奶150g，草莓5颗</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">午餐</div>
+                                        <div class="recipe-meal-content">清蒸虾8只，炒生菜，米饭半碗</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">晚餐</div>
+                                        <div class="recipe-meal-content">西红柿鸡蛋汤，蒸红薯</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">加餐</div>
+                                        <div class="recipe-meal-content">猕猴桃1个，杏仁8粒</div>
+                                    </div>
+                                </div>
+                                <div class="recipe-day">
+                                    <div class="recipe-day-title">周六</div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">早餐</div>
+                                        <div class="recipe-meal-content">杂粮粥1碗，茶叶蛋1个，豆浆200ml</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">午餐</div>
+                                        <div class="recipe-meal-content">牛肉炖萝卜，炒豆芽，米饭半碗</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">晚餐</div>
+                                        <div class="recipe-meal-content">紫菜蛋花汤，蒸玉米</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">加餐</div>
+                                        <div class="recipe-meal-content">柚子2瓣，腰果10粒</div>
+                                    </div>
+                                </div>
+                                <div class="recipe-day">
+                                    <div class="recipe-day-title">周日</div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">早餐</div>
+                                        <div class="recipe-meal-content">小米南瓜粥，水煮蛋1个，牛奶200ml</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">午餐</div>
+                                        <div class="recipe-meal-content">清蒸鲈鱼，炒西兰花，米饭半碗</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">晚餐</div>
+                                        <div class="recipe-meal-content">蔬菜豆腐汤，蒸山药</div>
+                                    </div>
+                                    <div class="recipe-meal">
+                                        <div class="recipe-meal-title">加餐</div>
+                                        <div class="recipe-meal-content">苹果1个，核桃2个</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="plan-section">
+                            <div class="section-subtitle">营养计算</div>
+                            <div class="form-group">
+                                <label class="form-label">每日总能量摄入</label>
+                                <input type="text" class="form-control" value="1800-2000 kcal">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">三大营养素配比</label>
+                                <input type="text" class="form-control" value="蛋白质30%，碳水化合物40%，脂肪30%">
+                            </div>
+                            <div class="btn-group">
+                                <button class="btn btn-primary" id="generateRecipeBtn">AI生成个性化食谱</button>
+                                <button class="btn btn-secondary" id="exportRecipeBtn">导出食谱</button>
+                            </div>
+                        </div>
+                        
+                        <div class="health-record-actions">
+                            <button class="btn btn-primary" id="pushRecipeBtn">推送给患者</button>
+                            <button class="btn btn-secondary" id="saveRecipeBtn">保存食谱</button>
+                        </div>
+                    </div>
+                    
+                    <div class="plan-content" id="exercise-content" style="display: none;">
+                        <div class="plan-section">
+                            <div class="section-subtitle">宫颈术后康复运动处方</div>
+                            <div class="exercise-plan">
+                                <div class="section-subtitle">第一周 (术后第2-7天)</div>
+                                <div class="exercise-item">
+                                    <div class="exercise-icon">1</div>
+                                    <div class="exercise-info">
+                                        <div class="exercise-name">凯格尔运动</div>
+                                        <div class="exercise-duration">每天3次，每次10分钟</div>
+                                    </div>
+                                </div>
+                                <div class="exercise-item">
+                                    <div class="exercise-icon">2</div>
+                                    <div class="exercise-info">
+                                        <div class="exercise-name">腹式呼吸</div>
+                                        <div class="exercise-duration">每天2次，每次5分钟</div>
+                                    </div>
+                                </div>
+                                <div class="exercise-item">
+                                    <div class="exercise-icon">3</div>
+                                    <div class="exercise-info">
+                                        <div class="exercise-name">慢走</div>
+                                        <div class="exercise-duration">每天1次，每次10-15分钟</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="exercise-plan">
+                                <div class="section-subtitle">第二周 (术后第8-14天)</div>
+                                <div class="exercise-item">
+                                    <div class="exercise-icon">1</div>
+                                    <div class="exercise-info">
+                                        <div class="exercise-name">凯格尔运动加强版</div>
+                                        <div class="exercise-duration">每天3次，每次15分钟</div>
+                                    </div>
+                                </div>
+                                <div class="exercise-item">
+                                    <div class="exercise-icon">2</div>
+                                    <div class="exercise-info">
+                                        <div class="exercise-name">上肢拉伸</div>
+                                        <div class="exercise-duration">每天2次，每次8分钟</div>
+                                    </div>
+                                </div>
+                                <div class="exercise-item">
+                                    <div class="exercise-icon">3</div>
+                                    <div class="exercise-info">
+                                        <div class="exercise-name">慢走</div>
+                                        <div class="exercise-duration">每天1次，每次20分钟</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="exercise-plan">
+                                <div class="section-subtitle">第三周起 (术后第15天以后)</div>
+                                <div class="exercise-item">
+                                    <div class="exercise-icon">1</div>
+                                    <div class="exercise-info">
+                                        <div class="exercise-name">产后康复瑜伽</div>
+                                        <div class="exercise-duration">每周3次，每次30分钟</div>
+                                    </div>
+                                </div>
+                                <div class="exercise-item">
+                                    <div class="exercise-icon">2</div>
+                                    <div class="exercise-info">
+                                        <div class="exercise-name">骨盆稳定训练</div>
+                                        <div class="exercise-duration">每天2次，每次10分钟</div>
+                                    </div>
+                                </div>
+                                <div class="exercise-item">
+                                    <div class="exercise-icon">3</div>
+                                    <div class="exercise-info">
+                                        <div class="exercise-name">有氧运动</div>
+                                        <div class="exercise-duration">每周5次，每次30分钟</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="plan-section">
+                            <div class="section-subtitle">运动指导视频</div>
+                            <div class="video-placeholder">
+                                <div>宫颈术后康复运动指导视频</div>
+                            </div>
+                            <div class="video-controls">
+                                <button class="video-btn" id="playVideoBtn">播放</button>
+                                <button class="video-btn" id="pauseVideoBtn">暂停</button>
+                                <button class="video-btn" id="changeVideoBtn">更换视频</button>
+                            </div>
+                        </div>
+                        
+                        <div class="health-record-actions">
+                            <button class="btn btn-primary" id="pushExerciseBtn">推送给患者</button>
+                            <button class="btn btn-secondary" id="saveExerciseBtn">保存方案</button>
+                        </div>
+                    </div>
+                    
+                    <div class="plan-content" id="mental-content" style="display: none;">
+                        <div class="plan-section">
+                            <div class="section-subtitle">量表选择</div>
+                            <div class="scale-selection">
+                                <div class="form-group">
+                                    <label class="form-label">选择心理量表推送给患者：</label>
+                                    <div class="scale-list">
+                                        <div class="scale-item selected" data-scale="phq-9">
+                                            <i>🧠</i> PHQ-9抑郁症状量表
+                                        </div>
+                                        <div class="scale-item" data-scale="gad-7">
+                                            <i>🧠</i> GAD-7焦虑症状量表
+                                        </div>
+                                        <div class="scale-item" data-scale="phq-15">
+                                            <i>🧠</i> PHQ-15躯体症状量表
+                                        </div>
+                                        <div class="scale-item" data-scale="psqi">
+                                            <i>🧠</i> PSQI睡眠质量指数
+                                        </div>
+                                        <div class="scale-item" data-scale="scl-90">
+                                            <i>🧠</i> SCL-90症状自评量表
+                                        </div>
+                                        <div class="scale-item" data-scale="cancer-worry">
+                                            <i>🧠</i> 癌症担忧量表
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="btn-group">
+                                    <button class="btn btn-primary" id="pushMentalScaleBtn">推送量表给患者</button>
+                                    <button class="btn btn-secondary" id="previewMentalScaleBtn">预览量表</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="plan-section">
+                            <div class="section-subtitle">心理健康疏导方案</div>
+                            <div class="mental-health-content">
+                                <div class="mental-tip">
+                                    <div class="mental-tip-title"><i>💭</i> 心理认知调整</div>
+                                    <div class="mental-tip-content">HPV阳性不等于宫颈癌，80%的HPV感染会在1-2年内自行清除。CIN2级病变通过规范治疗，治愈率超过90%。请正确认识疾病，避免过度焦虑。</div>
+                                </div>
+                                
+                                <div class="mental-tip">
+                                    <div class="mental-tip-title"><i>😊</i> 情绪管理方法</div>
+                                    <div class="mental-tip-content">
+                                        1. 正念冥想：每天10分钟，专注于呼吸和当下感受<br>
+                                        2. 情绪日记：记录每天的情绪变化和触发因素<br>
+                                        3. 社交支持：与家人朋友分享感受，参加患者支持小组<br>
+                                        4. 兴趣爱好：培养新的兴趣爱好，转移注意力
+                                    </div>
+                                </div>
+                                
+                                <div class="mental-tip">
+                                    <div class="mental-tip-title"><i>🌙</i> 睡眠改善建议</div>
+                                    <div class="mental-tip-content">
+                                        1. 建立规律作息：每天固定时间睡觉和起床<br>
+                                        2. 睡前放松：睡前1小时避免使用电子产品<br>
+                                        3. 创造舒适环境：保持卧室安静、黑暗、凉爽<br>
+                                        4. 避免刺激性食物：睡前不喝咖啡、茶和酒精
+                                    </div>
+                                </div>
+                                
+                                <div class="mental-tip">
+                                    <div class="mental-tip-title"><i>🤝</i> 社会支持建议</div>
+                                    <div class="mental-tip-content">
+                                        1. 家庭沟通：与伴侣坦诚沟通，获得理解和支持<br>
+                                        2. 朋友支持：与信任的朋友分享感受<br>
+                                        3. 专业帮助：必要时寻求心理咨询师帮助<br>
+                                        4. 患者社群：加入HPV患者互助群，分享经验
+                                    </div>
+                                </div>
+                                
+                                <div class="mental-tip">
+                                    <div class="mental-tip-title"><i>🎯</i> 应对复发恐惧</div>
+                                    <div class="mental-tip-content">
+                                        1. 定期复查：按照医嘱定期复查，掌握健康状况<br>
+                                        2. 健康生活方式：保持健康饮食、适量运动、充足睡眠<br>
+                                        3. 积极心态：关注治疗效果，相信医疗进步<br>
+                                        4. 生活规划：制定康复后的生活目标和计划
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="plan-section">
+                            <div class="section-subtitle">AI生成心理疏导建议</div>
+                            <div class="form-group">
+                                <label class="form-label">基于患者心理状态生成建议</label>
+                                <textarea class="form-control" rows="2" placeholder="例如：患者感到焦虑，担心复发，睡眠质量差">患者术后感到焦虑，担心HPV不转阴，担心复发，睡眠质量下降</textarea>
+                            </div>
+                            <div class="btn-group">
+                                <button class="btn btn-primary" id="generateMentalBtn">AI生成心理建议</button>
+                                <button class="btn btn-secondary" id="previewMentalBtn">预览</button>
+                            </div>
+                        </div>
+                        
+                        <div class="health-record-actions">
+                            <button class="btn btn-primary" id="pushMentalBtn">推送给患者</button>
+                            <button class="btn btn-secondary" id="saveMentalBtn">保存方案</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- TAB4: 消息提醒 -->
+                <div class="tab-content" id="message-reminder">
+                    <h3 class="section-title">消息提醒</h3>
+                    
+                    <div class="reminder-filter">
+                        <button class="btn btn-primary btn-sm" data-reminder-filter="all">全部</button>
+                        <button class="btn btn-secondary btn-sm" data-reminder-filter="unprocessed">未处理</button>
+                        <button class="btn btn-secondary btn-sm" data-reminder-filter="processed">已处理</button>
+                    </div>
+                    
+                    <div class="reminder-list" id="reminderList">
+                        <!-- 提醒列表将通过JavaScript动态生成 -->
+                    </div>
+                    
+                    <div class="processing-record" id="processingRecord" style="display: none;">
+                        <div class="section-subtitle" id="processingTitle">处理提醒</div>
+                        <textarea class="processing-textarea" id="processingTextarea" placeholder="请输入处理措施..."></textarea>
+                        <div class="btn-group">
+                            <button class="btn btn-primary" id="saveProcessingBtn">保存处理</button>
+                            <button class="btn btn-secondary" id="cancelProcessingBtn">取消</button>
+                        </div>
+                    </div>
+                    
+                    <div class="processing-record-list" id="processingRecordList" style="display: none;">
+                        <!-- 处理记录将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 全局变量与初始化 ====================
+        // 模拟患者数据 (10个患者)
+        const patients = [
+            { id: 1, name: "张三", age: 35, gender: "女", avatar: "张", hpvType: "HPV16阳性", lesionGrade: "CIN2级", status: "锥切术后1个月", lastMessage: "医生，我最近感觉还好", lastContact: "2024-04-10" },
+            { id: 2, name: "李四", age: 38, gender: "女", avatar: "李", hpvType: "HPV16阳性", lesionGrade: "CIN2级", status: "锥切术后3个月", lastMessage: "谢谢医生的解答", lastContact: "2024-04-15", active: true },
+            { id: 3, name: "王五", age: 42, gender: "女", avatar: "王", hpvType: "HPV18阳性", lesionGrade: "CIN3级", status: "锥切术后6个月", lastMessage: "复查结果出来了", lastContact: "2024-04-12" },
+            { id: 4, name: "赵六", age: 29, gender: "女", avatar: "赵", hpvType: "HPV52阳性", lesionGrade: "CIN1级", status: "药物治疗中", lastMessage: "用药后有点反应", lastContact: "2024-04-08" },
+            { id: 5, name: "刘七", age: 45, gender: "女", avatar: "刘", hpvType: "HPV16/18阳性", lesionGrade: "CIN2级", status: "术前准备", lastMessage: "手术前需要注意什么", lastContact: "2024-04-05" },
+            { id: 6, name: "陈八", age: 33, gender: "女", avatar: "陈", hpvType: "HPV31阳性", lesionGrade: "CIN1级", status: "定期观察", lastMessage: "下次复查是什么时候", lastContact: "2024-04-03" },
+            { id: 7, name: "杨九", age: 50, gender: "女", avatar: "杨", hpvType: "HPV16阳性", lesionGrade: "CIN3级", status: "锥切术后1年", lastMessage: "一年复查结果正常", lastContact: "2024-03-28" },
+            { id: 8, name: "周十", age: 27, gender: "女", avatar: "周", hpvType: "HPV33阳性", lesionGrade: "CIN1级", status: "药物治疗中", lastMessage: "药物快用完了", lastContact: "2024-03-25" },
+            { id: 9, name: "吴十一", age: 39, gender: "女", avatar: "吴", hpvType: "HPV16阳性", lesionGrade: "CIN2级", status: "锥切术后2个月", lastMessage: "伤口还有点疼", lastContact: "2024-03-20" },
+            { id: 10, name: "郑十二", age: 44, gender: "女", avatar: "郑", hpvType: "HPV58阳性", lesionGrade: "CIN2级", status: "定期复查", lastMessage: "预约了下周复查", lastContact: "2024-03-18" }
+        ];
+
+        // 模拟聊天消息数据
+        const chatMessages = [
+            { id: 1, sender: "patient", avatar: "李", name: "李四", time: "10:30", content: "医生您好，我锥切手术后已经3个月了，最近感觉小腹有点隐痛，这正常吗？" },
+            { id: 2, sender: "manager", avatar: "👨‍⚕️", name: "健康管理师", time: "10:35", content: "李女士您好，锥切术后3个月出现轻微小腹隐痛是正常现象，可能与盆腔充血或术后恢复有关。建议观察疼痛程度，如果加剧或伴有出血、发热等症状，请及时就医复查。" },
+            { id: 3, sender: "patient", avatar: "李", name: "李四", time: "10:40", content: "好的，谢谢医生。另外我的HPV复查结果出来了，还是阳性，但载量比术前下降了，这算好转吗？" },
+            { id: 4, sender: "manager", avatar: "👨‍⚕️", name: "健康管理师", time: "10:45", content: "是的，HPV载量下降是积极的信号，说明手术清除了病变组织，但病毒清除需要时间。建议继续按时复查，保持良好的生活习惯，增强免疫力。" },
+            { id: 5, sender: "manager", avatar: "👨‍⚕️", name: "健康管理师", time: "昨天 14:20", 
+              card: true, cardType: "plan", cardTitle: "随访计划", 
+              cardContent: "为您制定了术后6个月的随访计划，包括HPV/TCT复查、阴道镜检查等，请按时执行。",
+              cardFooter: "来自：健康管理师 | 推送时间：2024-04-10"
+            },
+            { id: 6, sender: "manager", avatar: "👨‍⚕️", name: "健康管理师", time: "昨天 15:30", 
+              card: true, cardType: "education", cardTitle: "健康科普", 
+              cardContent: "HPV阳性不等于宫颈癌，80%的HPV感染会在1-2年内自行清除。保持良好心态，定期复查是关键。",
+              cardFooter: "来自：健康管理师 | 推送时间：2024-04-10"
+            }
+        ];
+
+        // 模拟消息提醒数据
+        const reminders = [
+            { id: 1, type: "follow-up", title: "随访任务提醒", patient: "张三", content: "CIN2级术后第14天阴道镜复查逾期", time: "2024-04-10 09:30", status: "unprocessed", unread: true },
+            { id: 2, type: "education", title: "科普推送提醒", patient: "李四", content: "HPV16阳性患者日常护理科普待审核", time: "2024-04-12 14:20", status: "unprocessed", unread: true },
+            { id: 3, type: "abnormal", title: "患者异常提醒", patient: "王五", content: "HPV载量升高，需要进一步干预", time: "2024-04-13 11:15", status: "unprocessed", unread: true },
+            { id: 4, type: "follow-up", title: "随访任务提醒", patient: "赵六", content: "CIN1级患者3个月复查提醒", time: "2024-04-08 10:00", status: "processed", unread: false },
+            { id: 5, type: "abnormal", title: "患者异常提醒", patient: "刘七", content: "阴道出血异常，需电话回访", time: "2024-04-05 16:45", status: "processed", unread: false },
+            { id: 6, type: "education", title: "科普推送提醒", patient: "陈八", content: "HPV转阴方法科普待推送", time: "2024-04-03 09:15", status: "processed", unread: false },
+            { id: 7, type: "follow-up", title: "随访任务提醒", patient: "杨九", content: "CIN3级术后1年全面复查", time: "2024-04-15 08:30", status: "unprocessed", unread: true },
+            { id: 8, type: "abnormal", title: "患者异常提醒", patient: "周十", content: "TCT结果异常，ASC-H需进一步检查", time: "2024-04-14 13:20", status: "unprocessed", unread: true }
+        ];
+
+        // 模拟处理记录数据
+        const processingRecords = [
+            { id: 1, reminderId: 4, title: "随访任务处理", patient: "赵六", content: "已电话联系患者，预约本周五复查", time: "2024-04-08 10:30", processor: "王医生" },
+            { id: 2, reminderId: 5, title: "异常情况处理", patient: "刘七", content: "已指导患者暂停运动，预约明日复查", time: "2024-04-05 17:20", processor: "李医生" },
+            { id: 3, reminderId: 6, title: "科普推送处理", patient: "陈八", content: "科普内容已审核通过，并推送给患者", time: "2024-04-03 10:00", processor: "张医生" }
+        ];
+
+        // 当前选中的患者ID
+        let currentPatientId = 2; // 默认选中李四
+        // 当前选中的提醒ID（用于处理记录）
+        let currentReminderId = null;
+        // 是否在处理记录页面
+        let inProcessingRecord = false;
+        // 选中的量表
+        let selectedScale = null;
+
+        // ==================== DOM元素获取 ====================
+        const patientListEl = document.getElementById('patientList');
+        const chatMessagesEl = document.getElementById('chatMessages');
+        const currentPatientNameEl = document.getElementById('currentPatientName');
+        const currentPatientAvatarEl = document.getElementById('currentPatientAvatar');
+        const chatInputEl = document.getElementById('chatInput');
+        const sendMessageBtn = document.getElementById('sendMessageBtn');
+        const clearChatBtn = document.getElementById('clearChatBtn');
+        
+        // 光动力治疗相关元素
+        const lightTherapyBadgeEl = document.getElementById('lightTherapyBadge');
+        const messageReminderBadgeEl = document.getElementById('messageReminderBadge');
+        const therapyInProgressEl = document.getElementById('therapyInProgress');
+        const therapyCompletedEl = document.getElementById('therapyCompleted');
+        const updateTherapyBtn = document.getElementById('updateTherapyBtn');
+        const viewAllReactionsBtn = document.getElementById('viewAllReactionsBtn');
+        const backToTherapyBtn = document.getElementById('backToTherapyBtn');
+        const reviewTherapyBtn = document.getElementById('reviewTherapyBtn');
+        const scheduleNextBtn = document.getElementById('scheduleNextBtn');
+        
+        // AI助手相关元素
+        const aiQuestionEl = document.getElementById('aiQuestion');
+        const generateAnswerBtn = document.getElementById('generateAnswerBtn');
+        const generateTextEl = document.getElementById('generateText');
+        const clearQuestionBtn = document.getElementById('clearQuestionBtn');
+        const aiAnswerContainerEl = document.getElementById('aiAnswerContainer');
+        const aiAnswerEditorEl = document.getElementById('aiAnswerEditor');
+        const sendToChatBtn = document.getElementById('sendToChatBtn');
+        const saveAnswerBtn = document.getElementById('saveAnswerBtn');
+        const boldTextBtn = document.getElementById('boldTextBtn');
+        const underlineTextBtn = document.getElementById('underlineTextBtn');
+        const clearFormatBtn = document.getElementById('clearFormatBtn');
+        
+        // 健康档案相关元素
+        const patientCardAvatarEl = document.getElementById('patientCardAvatar');
+        const patientCardNameEl = document.getElementById('patientCardName');
+        const editBasicInfoBtn = document.getElementById('editBasicInfoBtn');
+        const saveBasicInfoBtn = document.getElementById('saveBasicInfoBtn');
+        const cancelEditBasicInfoBtn = document.getElementById('cancelEditBasicInfoBtn');
+        const addMedicalRecordBtn = document.getElementById('addMedicalRecordBtn');
+        const addHealthDataBtn = document.getElementById('addHealthDataBtn');
+        const exportHealthDataBtn = document.getElementById('exportHealthDataBtn');
+        const addFollowupPlanBtn = document.getElementById('addFollowupPlanBtn');
+        const markFollowupCompleteBtn = document.getElementById('markFollowupCompleteBtn');
+        
+        // 消息提醒相关元素
+        const reminderListEl = document.getElementById('reminderList');
+        const processingRecordEl = document.getElementById('processingRecord');
+        const processingTitleEl = document.getElementById('processingTitle');
+        const processingTextareaEl = document.getElementById('processingTextarea');
+        const saveProcessingBtn = document.getElementById('saveProcessingBtn');
+        const cancelProcessingBtn = document.getElementById('cancelProcessingBtn');
+        const processingRecordListEl = document.getElementById('processingRecordList');
+
+        // ==================== 初始化函数 ====================
+        /**
+         * 初始化页面
+         */
+        function initPage() {
+            // 初始化患者列表
+            renderPatientList();
+            
+            // 初始化聊天消息
+            renderChatMessages();
+            
+            // 初始化消息提醒列表
+            renderReminderList();
+            
+            // 初始化图表
+            initCharts();
+            
+            // 更新徽章数量
+            updateBadgeCounts();
+            
+            // 绑定事件监听器
+            bindEvents();
+            
+            // 设置默认选中的患者
+            setActivePatient(currentPatientId);
+            
+            // 初始化治疗倒计时
+            startTherapyCountdown();
+            
+            // 初始化量表选择
+            initScaleSelection();
+        }
+
+        /**
+         * 渲染患者列表
+         */
+        function renderPatientList() {
+            patientListEl.innerHTML = '';
+            
+            patients.forEach(patient => {
+                const patientItem = document.createElement('div');
+                patientItem.className = `patient-item ${patient.active ? 'active' : ''}`;
+                patientItem.dataset.id = patient.id;
+                
+                // 根据HPV类型设置头像颜色
+                let avatarColor = '#1677ff'; // 默认蓝色
+                if (patient.hpvType.includes('16')) avatarColor = '#fa541c'; // HPV16用橙色
+                if (patient.hpvType.includes('18')) avatarColor = '#52c41a'; // HPV18用绿色
+                if (patient.hpvType.includes('CIN3')) avatarColor = '#722ed1'; // CIN3用紫色
+                
+                patientItem.innerHTML = `
+                    <div class="patient-avatar" style="background-color: ${avatarColor}">${patient.avatar}</div>
+                    <div class="patient-info">
+                        <div class="patient-name">${patient.name} (${patient.age}岁)</div>
+                        <div class="patient-detail">${patient.hpvType} | ${patient.lesionGrade}</div>
+                        <div class="patient-last-message">${patient.lastMessage}</div>
+                    </div>
+                `;
+                
+                patientListEl.appendChild(patientItem);
+            });
+        }
+
+        /**
+         * 渲染聊天消息
+         */
+        function renderChatMessages() {
+            chatMessagesEl.innerHTML = '';
+            
+            chatMessages.forEach(message => {
+                const messageItem = document.createElement('div');
+                messageItem.className = `message-item ${message.sender === 'manager' ? 'manager' : 'patient'}`;
+                
+                const isManager = message.sender === 'manager';
+                
+                if (message.card) {
+                    // 卡片消息
+                    let cardIcon = '📋';
+                    let cardIconColor = '#1677ff';
+                    if (message.cardType === 'education') {
+                        cardIcon = '📚';
+                        cardIconColor = '#52c41a';
+                    } else if (message.cardType === 'nutrition') {
+                        cardIcon = '🍎';
+                        cardIconColor = '#fa8c16';
+                    } else if (message.cardType === 'exercise') {
+                        cardIcon = '🏃';
+                        cardIconColor = '#722ed1';
+                    } else if (message.cardType === 'mental') {
+                        cardIcon = '💭';
+                        cardIconColor = '#eb2f96';
+                    }
+                    
+                    messageItem.innerHTML = `
+                        <div class="message-avatar">${message.avatar}</div>
+                        <div class="message-content">
+                            <div class="message-bubble2">
+                                <div class="card-message">
+                                    <div class="card-header">
+                                        <div class="card-icon" style="background-color: ${cardIconColor}">${cardIcon}</div>
+                                        <div class="card-title">${message.cardTitle}</div>
+                                    </div>
+                                    <div class="card-content">${message.cardContent}</div>
+                                    <div class="card-footer">${message.cardFooter}</div>
+                                </div>
+                            </div>
+                            <div class="message-time">${message.time} · ${message.name}</div>
+                            <div class="message-actions">
+                                <button class="message-action-btn">回复</button>
+                                <button class="message-action-btn">引用</button>
+                                ${isManager ? '<button class="message-action-btn">撤回</button>' : ''}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    // 普通消息
+                    messageItem.innerHTML = `
+                        <div class="message-avatar">${message.avatar}</div>
+                        <div class="message-content">
+                            <div class="message-bubble2">${message.content}</div>
+                            <div class="message-time">${message.time} · ${message.name}</div>
+                            <div class="message-actions">
+                                <button class="message-action-btn">回复</button>
+                                <button class="message-action-btn">引用</button>
+                                ${isManager ? '<button class="message-action-btn">撤回</button>' : ''}
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                chatMessagesEl.appendChild(messageItem);
+            });
+            
+            // 滚动到底部
+            chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+        }
+
+        /**
+         * 渲染消息提醒列表
+         */
+        function renderReminderList(filter = 'all') {
+            reminderListEl.innerHTML = '';
+            
+            let filteredReminders = reminders;
+            if (filter === 'unprocessed') {
+                filteredReminders = reminders.filter(r => r.status === 'unprocessed');
+            } else if (filter === 'processed') {
+                filteredReminders = reminders.filter(r => r.status === 'processed');
+            }
+            
+            filteredReminders.forEach(reminder => {
+                const reminderItem = document.createElement('div');
+                reminderItem.className = `reminder-item ${reminder.status} ${reminder.unread ? 'unread' : ''}`;
+                reminderItem.dataset.id = reminder.id;
+                
+                // 根据提醒类型设置图标
+                let typeIcon = '🔔';
+                if (reminder.type === 'education') typeIcon = '📚';
+                else if (reminder.type === 'abnormal') typeIcon = '⚠️';
+                
+                reminderItem.innerHTML = `
+                    <div class="reminder-header">
+                        <div class="reminder-title">${typeIcon} ${reminder.title}</div>
+                        <div class="reminder-time">${reminder.time}</div>
+                    </div>
+                    <div class="reminder-patient">患者：${reminder.patient}</div>
+                    <div class="reminder-content">${reminder.content}</div>
+                    <div class="reminder-actions">
+                        ${reminder.status === 'unprocessed' ? '<button class="btn btn-primary btn-sm process-btn">处理</button>' : ''}
+                        <button class="btn btn-secondary btn-sm mark-read-btn">${reminder.unread ? '标记已读' : '已读'}</button>
+                        ${reminder.status === 'processed' ? '<button class="btn btn-danger btn-sm delete-btn">删除</button>' : ''}
+                    </div>
+                `;
+                
+                reminderListEl.appendChild(reminderItem);
+            });
+        }
+
+        /**
+         * 渲染处理记录列表
+         */
+        function renderProcessingRecordList() {
+            processingRecordListEl.innerHTML = '';
+            
+            processingRecords.forEach(record => {
+                const recordItem = document.createElement('div');
+                recordItem.className = 'processing-record-item';
+                
+                recordItem.innerHTML = `
+                    <div class="processing-record-header">
+                        <div class="processing-record-title">${record.title}</div>
+                        <div class="processing-record-time">${record.time}</div>
+                    </div>
+                    <div class="reminder-patient">患者：${record.patient}</div>
+                    <div class="processing-record-content">${record.content}</div>
+                    <div class="reminder-patient">处理人：${record.processor}</div>
+                `;
+                
+                processingRecordListEl.appendChild(recordItem);
+            });
+            
+            // 添加返回按钮
+            const backButton = document.createElement('div');
+            backButton.className = 'processing-record-action';
+            backButton.innerHTML = `<button class="btn btn-secondary" id="backToReminderListBtn">返回提醒列表</button>`;
+            processingRecordListEl.appendChild(backButton);
+        }
+
+        /**
+         * 初始化图表
+         */
+        function initCharts() {
+            // 初始化HPV载量图表
+            const hpvChart = echarts.init(document.getElementById('hpvChart'));
+            const hpvOption = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: '{b}<br/>HPV载量: {c} RLU/CO'
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['2023-10', '2023-11', '2023-12', '2024-01', '2024-02', '2024-03', '2024-04'],
+                    axisLabel: {
+                        color: '#666'
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: 'HPV载量 (RLU/CO)',
+                    axisLabel: {
+                        color: '#666'
+                    }
+                },
+                series: [{
+                    data: [850, 720, 650, 420, 380, 320, 280],
+                    type: 'line',
+                    smooth: true,
+                    lineStyle: {
+                        color: '#1677ff',
+                        width: 3
+                    },
+                    itemStyle: {
+                        color: '#1677ff'
+                    },
+                    areaStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0,
+                            y: 0,
+                            x2: 0,
+                            y2: 1,
+                            colorStops: [{
+                                offset: 0, color: 'rgba(22, 119, 255, 0.5)'
+                            }, {
+                                offset: 1, color: 'rgba(22, 119, 255, 0.1)'
+                            }]
+                        }
+                    }
+                }],
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    top: '10%',
+                    containLabel: true
+                }
+            };
+            hpvChart.setOption(hpvOption);
+            
+            // 窗口大小变化时重绘图表
+            window.addEventListener('resize', function() {
+                hpvChart.resize();
+            });
+        }
+
+        /**
+         * 初始化量表选择
+         */
+        function initScaleSelection() {
+            // 随访计划中的量表选择
+            const followupScaleItems = document.querySelectorAll('#follow-up-content .scale-item');
+            followupScaleItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    followupScaleItems.forEach(i => i.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedScale = this.dataset.scale;
+                });
+            });
+            
+            // 心理健康中的量表选择
+            const mentalScaleItems = document.querySelectorAll('#mental-content .scale-item');
+            mentalScaleItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    mentalScaleItems.forEach(i => i.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedScale = this.dataset.scale;
+                });
+            });
+        }
+
+        /**
+         * 更新徽章数量
+         */
+        function updateBadgeCounts() {
+            // 光动力治疗徽章 (未处理的不良反应数量)
+            const unprocessedReactions = 3; // 模拟数据
+            lightTherapyBadgeEl.textContent = unprocessedReactions;
+            
+            // 消息提醒徽章 (未处理的提醒数量)
+            const unprocessedReminders = reminders.filter(r => r.status === 'unprocessed').length;
+            messageReminderBadgeEl.textContent = unprocessedReminders;
+        }
+
+        /**
+         * 开始治疗倒计时
+         */
+        function startTherapyCountdown() {
+            // 模拟倒计时更新
+            const countdownValues = {
+                hours: 1,
+                minutes: 35,
+                seconds: 22
+            };
+            
+            setInterval(() => {
+                // 更新秒数
+                countdownValues.seconds--;
+                if (countdownValues.seconds < 0) {
+                    countdownValues.seconds = 59;
+                    countdownValues.minutes--;
+                    
+                    if (countdownValues.minutes < 0) {
+                        countdownValues.minutes = 59;
+                        countdownValues.hours--;
+                    }
+                }
+                
+                // 更新显示
+                const hourElement = document.querySelector('.countdown-value:nth-child(1)');
+                const minuteElement = document.querySelector('.countdown-value:nth-child(2)');
+                const secondElement = document.querySelector('.countdown-value:nth-child(3)');
+                
+                if (hourElement) hourElement.textContent = countdownValues.hours.toString().padStart(2, '0');
+                if (minuteElement) minuteElement.textContent = countdownValues.minutes.toString().padStart(2, '0');
+                if (secondElement) secondElement.textContent = countdownValues.seconds.toString().padStart(2, '0');
+                
+                // 更新总时间显示
+                const progressTimeElement = document.querySelector('.progress-time');
+                if (progressTimeElement) {
+                    progressTimeElement.textContent = `已进行 3小时 ${59 - countdownValues.minutes}分钟`;
+                }
+            }, 1000);
+        }
+
+        /**
+         * 绑定事件监听器
+         */
+        function bindEvents() {
+            // 侧边栏TAB切换
+            document.querySelectorAll('.sidebar-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.dataset.tab;
+                    
+                    // 移除所有TAB的active类
+                    document.querySelectorAll('.sidebar-tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    
+                    // 添加当前TAB的active类
+                    this.classList.add('active');
+                    document.getElementById(tabId).classList.add('active');
+                    
+                    // 如果是消息提醒TAB，重置到提醒列表
+                    if (tabId === 'message-reminder') {
+                        reminderListEl.style.display = 'block';
+                        processingRecordEl.style.display = 'none';
+                        processingRecordListEl.style.display = 'none';
+                        inProcessingRecord = false;
+                    }
+                });
+            });
+            
+            // 患者列表点击
+            patientListEl.addEventListener('click', function(e) {
+                const patientItem = e.target.closest('.patient-item');
+                if (patientItem) {
+                    const patientId = parseInt(patientItem.dataset.id);
+                    setActivePatient(patientId);
+                }
+            });
+            
+            // 发送消息按钮
+            sendMessageBtn.addEventListener('click', sendMessage);
+            
+            // 清空聊天输入按钮
+            clearChatBtn.addEventListener('click', function() {
+                chatInputEl.value = '';
+                chatInputEl.focus();
+            });
+            
+            // 光动力治疗TAB切换
+            document.querySelectorAll('.light-therapy-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.dataset.therapyTab;
+                    
+                    // 移除所有TAB的active类
+                    document.querySelectorAll('.light-therapy-tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.therapy-subtab').forEach(c => c.style.display = 'none');
+                    
+                    // 添加当前TAB的active类
+                    this.classList.add('active');
+                    document.getElementById(tabId).style.display = 'block';
+                });
+            });
+            
+            // 更新治疗进度按钮
+            if (updateTherapyBtn) {
+                updateTherapyBtn.addEventListener('click', function() {
+                    // 显示治疗结束提示页面
+                    therapyInProgressEl.style.display = 'none';
+                    therapyCompletedEl.style.display = 'block';
+                    
+                    // 更新历史治疗记录表格
+                    const tableRow = document.querySelector('#records .data-table tbody tr:nth-child(3)');
+                    if (tableRow) {
+                        tableRow.cells[2].textContent = '11小时';
+                        tableRow.cells[4].textContent = '良好';
+                    }
+                    
+                    showToast('治疗已完成');
+                });
+            }
+            
+            // 查看治疗总结按钮
+            if (reviewTherapyBtn) {
+                reviewTherapyBtn.addEventListener('click', function() {
+                    showToast('查看治疗总结功能开发中');
+                });
+            }
+            
+            // 安排下次治疗按钮
+            if (scheduleNextBtn) {
+                scheduleNextBtn.addEventListener('click', function() {
+                    showToast('安排下次治疗功能开发中');
+                });
+            }
+            
+            // 查看全部不良反应按钮
+            if (viewAllReactionsBtn) {
+                viewAllReactionsBtn.addEventListener('click', function() {
+                    showToast('查看全部不良反应功能开发中');
+                });
+            }
+            
+            // 返回治疗中按钮
+            if (backToTherapyBtn) {
+                backToTherapyBtn.addEventListener('click', function() {
+                    document.querySelector('.light-therapy-tab[data-therapy-tab="in-treatment"]').click();
+                });
+            }
+            
+            // 生成AI答案按钮
+            generateAnswerBtn.addEventListener('click', generateAIAnswer);
+            
+            // 清空AI问题按钮
+            clearQuestionBtn.addEventListener('click', function() {
+                aiQuestionEl.value = '';
+                aiAnswerContainerEl.style.display = 'none';
+                generateTextEl.textContent = '生成答案';
+                generateAnswerBtn.disabled = false;
+            });
+            
+            // 一键引用发送按钮
+            sendToChatBtn.addEventListener('click', function() {
+                const aiAnswer = aiAnswerEditorEl.value;
+                if (aiAnswer.trim()) {
+                    chatInputEl.value = aiAnswer;
+                    // 切换到聊天板块
+                    document.querySelector('.sidebar-tab[data-tab="ai-assistant"]').click();
+                    // 滚动到聊天输入框
+                    chatInputEl.scrollIntoView({ behavior: 'smooth' });
+                    chatInputEl.focus();
+                    
+                    // 显示成功提示
+                    showToast('AI答案已填入聊天输入框');
+                }
+            });
+            
+            // 保存AI答案按钮
+            saveAnswerBtn.addEventListener('click', function() {
+                const aiAnswer = aiAnswerEditorEl.value;
+                if (aiAnswer.trim()) {
+                    // 模拟保存操作
+                    generateAnswerBtn.disabled = true;
+                    generateTextEl.innerHTML = '<span class="loading"></span>保存中...';
+                    
+                    setTimeout(() => {
+                        generateAnswerBtn.disabled = false;
+                        generateTextEl.textContent = '生成答案';
+                        showToast('AI答案已保存');
+                    }, 800);
+                }
+            });
+            
+            // AI编辑器工具栏按钮
+            boldTextBtn.addEventListener('click', function() {
+                formatText('bold');
+            });
+            
+            underlineTextBtn.addEventListener('click', function() {
+                formatText('underline');
+            });
+            
+            clearFormatBtn.addEventListener('click', function() {
+                // 简单实现：清除所有格式标记
+                let text = aiAnswerEditorEl.value;
+                text = text.replace(/\*\*(.*?)\*\*/g, '$1');
+                text = text.replace(/__(.*?)__/g, '$1');
+                aiAnswerEditorEl.value = text;
+                showToast('格式已清除');
+            });
+            
+            // 健康档案TAB切换
+            document.querySelectorAll('.health-record-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.dataset.recordTab;
+                    
+                    // 移除所有TAB的active类
+                    document.querySelectorAll('.health-record-tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.record-tab-content').forEach(c => c.classList.remove('active'));
+                    
+                    // 添加当前TAB的active类
+                    this.classList.add('active');
+                    document.getElementById(tabId).classList.add('active');
+                    
+                    // 触发对应标签页的交互效果
+                    if (tabId === 'medical-info') {
+                        showToast('医疗信息已加载');
+                    } else if (tabId === 'health-data') {
+                        showToast('健康数据已加载');
+                    } else if (tabId === 'follow-up') {
+                        showToast('随访计划已加载');
+                    }
+                });
+            });
+            
+            // 编辑基本信息按钮
+            editBasicInfoBtn.addEventListener('click', function() {
+                // 切换为可编辑状态
+                const fields = document.querySelectorAll('#basic-info .field-value');
+                fields.forEach(field => {
+                    const originalValue = field.textContent;
+                    field.innerHTML = `<input type="text" class="form-control" value="${originalValue}">`;
+                });
+                
+                // 显示保存和取消按钮
+                editBasicInfoBtn.style.display = 'none';
+                saveBasicInfoBtn.style.display = 'inline-block';
+                cancelEditBasicInfoBtn.style.display = 'inline-block';
+            });
+            
+            // 保存基本信息按钮
+            saveBasicInfoBtn.addEventListener('click', function() {
+                // 切换为只读状态
+                const fields = document.querySelectorAll('#basic-info .field-value input');
+                fields.forEach(field => {
+                    const value = field.value;
+                    field.parentElement.innerHTML = value;
+                });
+                
+                // 显示编辑按钮
+                editBasicInfoBtn.style.display = 'inline-block';
+                saveBasicInfoBtn.style.display = 'none';
+                cancelEditBasicInfoBtn.style.display = 'none';
+                
+                // 更新当前患者名称
+                const patientName = document.querySelector('#basic-info .basic-info-name').textContent;
+                currentPatientNameEl.textContent = `${patientName} (CIN2级术后)`;
+                patientCardNameEl.textContent = patientName;
+                
+                showToast('患者信息已保存');
+            });
+            
+            // 取消编辑基本信息按钮
+            cancelEditBasicInfoBtn.addEventListener('click', function() {
+                // 恢复原始数据
+                const patient = patients.find(p => p.id === currentPatientId);
+                if (patient) {
+                    // 这里应该恢复原始数据，简化处理
+                    const fields = document.querySelectorAll('#basic-info .field-value input');
+                    fields.forEach(field => {
+                        field.parentElement.innerHTML = field.value; // 保持当前输入的值
+                    });
+                }
+                
+                // 显示编辑按钮
+                editBasicInfoBtn.style.display = 'inline-block';
+                saveBasicInfoBtn.style.display = 'none';
+                cancelEditBasicInfoBtn.style.display = 'none';
+            });
+            
+            // 添加医疗记录按钮
+            if (addMedicalRecordBtn) {
+                addMedicalRecordBtn.addEventListener('click', function() {
+                    showToast('添加医疗记录功能开发中');
+                });
+            }
+            
+            // 添加健康数据按钮
+            if (addHealthDataBtn) {
+                addHealthDataBtn.addEventListener('click', function() {
+                    showToast('添加健康数据功能开发中');
+                });
+            }
+            
+            // 导出健康数据按钮
+            if (exportHealthDataBtn) {
+                exportHealthDataBtn.addEventListener('click', function() {
+                    exportHealthDataBtn.disabled = true;
+                    exportHealthDataBtn.innerHTML = '<span class="loading"></span>导出中...';
+                    
+                    setTimeout(() => {
+                        exportHealthDataBtn.disabled = false;
+                        exportHealthDataBtn.textContent = '导出数据';
+                        showToast('健康数据导出成功');
+                    }, 1500);
+                });
+            }
+            
+            // 添加随访计划按钮
+            if (addFollowupPlanBtn) {
+                addFollowupPlanBtn.addEventListener('click', function() {
+                    showToast('添加随访计划功能开发中');
+                });
+            }
+            
+            // 标记随访完成按钮
+            if (markFollowupCompleteBtn) {
+                markFollowupCompleteBtn.addEventListener('click', function() {
+                    showToast('标记随访完成功能开发中');
+                });
+            }
+            
+            // 时间筛选按钮
+            document.querySelectorAll('.time-filter-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // 移除所有按钮的active类
+                    document.querySelectorAll('.time-filter-btn').forEach(b => b.classList.remove('active'));
+                    
+                    // 添加当前按钮的active类
+                    this.classList.add('active');
+                    
+                    // 模拟图表数据更新
+                    showToast(`已切换为${this.textContent}视图`);
+                });
+            });
+            
+            // 方案管理子TAB切换
+            document.querySelectorAll('.plan-subtab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const planType = this.dataset.planType;
+                    
+                    // 移除所有TAB的active类
+                    document.querySelectorAll('.plan-subtab').forEach(t => t.classList.remove('active'));
+                    
+                    // 添加当前TAB的active类
+                    this.classList.add('active');
+                    
+                    // 显示对应类型的方案内容
+                    document.querySelectorAll('.plan-content').forEach(content => {
+                        content.style.display = 'none';
+                    });
+                    document.getElementById(`${planType}-content`).style.display = 'block';
+                });
+            });
+            
+            // 方案管理中的按钮事件
+            // 随访计划相关按钮
+            const pushScaleBtn = document.getElementById('pushScaleBtn');
+            if (pushScaleBtn) {
+                pushScaleBtn.addEventListener('click', function() {
+                    if (!selectedScale) {
+                        showToast('请先选择量表', 'warning');
+                        return;
+                    }
+                    
+                    pushScaleBtn.disabled = true;
+                    pushScaleBtn.innerHTML = '<span class="loading"></span>推送中...';
+                    
+                    setTimeout(() => {
+                        pushScaleBtn.disabled = false;
+                        pushScaleBtn.textContent = '推送量表给患者';
+                        
+                        // 获取量表名称
+                        const scaleItem = document.querySelector(`#follow-up-content .scale-item[data-scale="${selectedScale}"]`);
+                        const scaleName = scaleItem ? scaleItem.textContent.trim() : '量表';
+                        
+                        // 向聊天窗口推送量表
+                        const now = new Date();
+                        const timeString = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                        
+                        const cardMessage = {
+                            id: chatMessages.length + 1,
+                            sender: "manager",
+                            avatar: "👨‍⚕️",
+                            name: "健康管理师",
+                            time: timeString,
+                            card: true,
+                            cardType: "plan",
+                            cardTitle: "随访量表",
+                            cardContent: `请填写${scaleName}，帮助评估您的健康状况和恢复情况。`,
+                            cardFooter: `来自：健康管理师 | 推送时间：${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}`
+                        };
+                        
+                        chatMessages.push(cardMessage);
+                        renderChatMessages();
+                        
+                        showToast(`${scaleName}已推送给患者`);
+                    }, 1000);
+                });
+            }
+            
+            const generateFollowupBtn = document.getElementById('generateFollowupBtn');
+            if (generateFollowupBtn) {
+                generateFollowupBtn.addEventListener('click', function() {
+                    generateFollowupBtn.disabled = true;
+                    generateFollowupBtn.innerHTML = '<span class="loading"></span>生成中...';
+                    
+                    setTimeout(() => {
+                        generateFollowupBtn.disabled = false;
+                        generateFollowupBtn.textContent = 'AI生成随访计划';
+                        showToast('个性化随访计划已生成');
+                    }, 1200);
+                });
+            }
+            
+            const pushFollowupBtn = document.getElementById('pushFollowupBtn');
+            if (pushFollowupBtn) {
+                pushFollowupBtn.addEventListener('click', function() {
+                    pushFollowupBtn.disabled = true;
+                    pushFollowupBtn.innerHTML = '<span class="loading"></span>推送中...';
+                    
+                    setTimeout(() => {
+                        pushFollowupBtn.disabled = false;
+                        pushFollowupBtn.textContent = '推送给患者';
+                        showToast('随访计划已推送给患者');
+                    }, 1000);
+                });
+            }
+            
+            // 智能科普相关按钮
+            const generateEducationBtn = document.getElementById('generateEducationBtn');
+            if (generateEducationBtn) {
+                generateEducationBtn.addEventListener('click', function() {
+                    generateEducationBtn.disabled = true;
+                    generateEducationBtn.innerHTML = '<span class="loading"></span>生成中...';
+                    
+                    setTimeout(() => {
+                        generateEducationBtn.disabled = false;
+                        generateEducationBtn.textContent = 'AI生成科普';
+                        showToast('科普内容已生成');
+                    }, 1200);
+                });
+            }
+            
+            const pushEducationBtn = document.getElementById('pushEducationBtn');
+            if (pushEducationBtn) {
+                pushEducationBtn.addEventListener('click', function() {
+                    pushEducationBtn.disabled = true;
+                    pushEducationBtn.innerHTML = '<span class="loading"></span>推送中...';
+                    
+                    setTimeout(() => {
+                        pushEducationBtn.disabled = false;
+                        pushEducationBtn.textContent = '批量推送给患者';
+                        showToast('科普内容已推送给患者');
+                    }, 1000);
+                });
+            }
+            
+            // 营养食谱相关按钮
+            const generateRecipeBtn = document.getElementById('generateRecipeBtn');
+            if (generateRecipeBtn) {
+                generateRecipeBtn.addEventListener('click', function() {
+                    generateRecipeBtn.disabled = true;
+                    generateRecipeBtn.innerHTML = '<span class="loading"></span>生成中...';
+                    
+                    setTimeout(() => {
+                        generateRecipeBtn.disabled = false;
+                        generateRecipeBtn.textContent = 'AI生成个性化食谱';
+                        showToast('个性化食谱已生成');
+                    }, 1200);
+                });
+            }
+            
+            const pushRecipeBtn = document.getElementById('pushRecipeBtn');
+            if (pushRecipeBtn) {
+                pushRecipeBtn.addEventListener('click', function() {
+                    pushRecipeBtn.disabled = true;
+                    pushRecipeBtn.innerHTML = '<span class="loading"></span>推送中...';
+                    
+                    setTimeout(() => {
+                        pushRecipeBtn.disabled = false;
+                        pushRecipeBtn.textContent = '推送给患者';
+                        showToast('营养食谱已推送给患者');
+                    }, 1000);
+                });
+            }
+            
+            // 运动处方相关按钮
+            const playVideoBtn = document.getElementById('playVideoBtn');
+            if (playVideoBtn) {
+                playVideoBtn.addEventListener('click', function() {
+                    showToast('视频开始播放');
+                });
+            }
+            
+            const pushExerciseBtn = document.getElementById('pushExerciseBtn');
+            if (pushExerciseBtn) {
+                pushExerciseBtn.addEventListener('click', function() {
+                    pushExerciseBtn.disabled = true;
+                    pushExerciseBtn.innerHTML = '<span class="loading"></span>推送中...';
+                    
+                    setTimeout(() => {
+                        pushExerciseBtn.disabled = false;
+                        pushExerciseBtn.textContent = '推送给患者';
+                        showToast('运动处方已推送给患者');
+                    }, 1000);
+                });
+            }
+            
+            // 心理健康相关按钮
+            const pushMentalScaleBtn = document.getElementById('pushMentalScaleBtn');
+            if (pushMentalScaleBtn) {
+                pushMentalScaleBtn.addEventListener('click', function() {
+                    if (!selectedScale) {
+                        showToast('请先选择量表', 'warning');
+                        return;
+                    }
+                    
+                    pushMentalScaleBtn.disabled = true;
+                    pushMentalScaleBtn.innerHTML = '<span class="loading"></span>推送中...';
+                    
+                    setTimeout(() => {
+                        pushMentalScaleBtn.disabled = false;
+                        pushMentalScaleBtn.textContent = '推送量表给患者';
+                        
+                        // 获取量表名称
+                        const scaleItem = document.querySelector(`#mental-content .scale-item[data-scale="${selectedScale}"]`);
+                        const scaleName = scaleItem ? scaleItem.textContent.trim() : '量表';
+                        
+                        // 向聊天窗口推送量表
+                        const now = new Date();
+                        const timeString = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                        
+                        const cardMessage = {
+                            id: chatMessages.length + 1,
+                            sender: "manager",
+                            avatar: "👨‍⚕️",
+                            name: "健康管理师",
+                            time: timeString,
+                            card: true,
+                            cardType: "mental",
+                            cardTitle: "心理评估量表",
+                            cardContent: `请填写${scaleName}，帮助评估您的心理状态和情绪变化。`,
+                            cardFooter: `来自：健康管理师 | 推送时间：${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}`
+                        };
+                        
+                        chatMessages.push(cardMessage);
+                        renderChatMessages();
+                        
+                        showToast(`${scaleName}已推送给患者`);
+                    }, 1000);
+                });
+            }
+            
+            const generateMentalBtn = document.getElementById('generateMentalBtn');
+            if (generateMentalBtn) {
+                generateMentalBtn.addEventListener('click', function() {
+                    generateMentalBtn.disabled = true;
+                    generateMentalBtn.innerHTML = '<span class="loading"></span>生成中...';
+                    
+                    setTimeout(() => {
+                        generateMentalBtn.disabled = false;
+                        generateMentalBtn.textContent = 'AI生成心理建议';
+                        showToast('心理疏导建议已生成');
+                    }, 1200);
+                });
+            }
+            
+            const pushMentalBtn = document.getElementById('pushMentalBtn');
+            if (pushMentalBtn) {
+                pushMentalBtn.addEventListener('click', function() {
+                    pushMentalBtn.disabled = true;
+                    pushMentalBtn.innerHTML = '<span class="loading"></span>推送中...';
+                    
+                    setTimeout(() => {
+                        pushMentalBtn.disabled = false;
+                        pushMentalBtn.textContent = '推送给患者';
+                        showToast('心理健康方案已推送给患者');
+                    }, 1000);
+                });
+            }
+            
+            // 消息提醒筛选按钮
+            document.querySelectorAll('[data-reminder-filter]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const filter = this.dataset.reminderFilter;
+                    
+                    // 移除所有按钮的primary类，添加secondary类
+                    document.querySelectorAll('[data-reminder-filter]').forEach(b => {
+                        b.classList.remove('btn-primary');
+                        b.classList.add('btn-secondary');
+                    });
+                    
+                    // 当前按钮添加primary类
+                    this.classList.remove('btn-secondary');
+                    this.classList.add('btn-primary');
+                    
+                    // 渲染对应筛选的提醒列表
+                    renderReminderList(filter);
+                });
+            });
+            
+            // 消息提醒列表点击事件委托
+            reminderListEl.addEventListener('click', function(e) {
+                // 处理提醒按钮
+                if (e.target.classList.contains('process-btn') || e.target.closest('.process-btn')) {
+                    const reminderItem = e.target.closest('.reminder-item');
+                    const reminderId = parseInt(reminderItem.dataset.id);
+                    processReminder(reminderId);
+                }
+                
+                // 标记已读按钮
+                if (e.target.classList.contains('mark-read-btn') || e.target.closest('.mark-read-btn')) {
+                    const reminderItem = e.target.closest('.reminder-item');
+                    const reminderId = parseInt(reminderItem.dataset.id);
+                    markReminderAsRead(reminderId);
+                }
+                
+                // 删除提醒按钮
+                if (e.target.classList.contains('delete-btn') || e.target.closest('.delete-btn')) {
+                    const reminderItem = e.target.closest('.reminder-item');
+                    const reminderId = parseInt(reminderItem.dataset.id);
+                    deleteReminder(reminderId);
+                }
+                
+                // 点击提醒条目跳转到处理记录
+                if (e.target.closest('.reminder-item') && !e.target.closest('.reminder-actions')) {
+                    const reminderItem = e.target.closest('.reminder-item');
+                    const reminderId = parseInt(reminderItem.dataset.id);
+                    const reminder = reminders.find(r => r.id === reminderId);
+                    
+                    if (reminder && reminder.status === 'processed') {
+                        // 跳转到处理记录页面
+                        reminderListEl.style.display = 'none';
+                        processingRecordListEl.style.display = 'block';
+                        inProcessingRecord = true;
+                        renderProcessingRecordList();
+                    }
+                }
+            });
+            
+            // 保存处理记录按钮
+            saveProcessingBtn.addEventListener('click', function() {
+                const processingText = processingTextareaEl.value.trim();
+                if (processingText && currentReminderId !== null) {
+                    // 模拟保存操作
+                    saveProcessingBtn.disabled = true;
+                    saveProcessingBtn.innerHTML = '<span class="loading"></span>保存中...';
+                    
+                    setTimeout(() => {
+                        // 更新提醒状态
+                        const reminderIndex = reminders.findIndex(r => r.id === currentReminderId);
+                        if (reminderIndex !== -1) {
+                            reminders[reminderIndex].status = 'processed';
+                            reminders[reminderIndex].unread = false;
+                        }
+                        
+                        // 添加到处理记录
+                        const now = new Date();
+                        const timeString = `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                        
+                        const reminder = reminders.find(r => r.id === currentReminderId);
+                        if (reminder) {
+                            const newRecord = {
+                                id: processingRecords.length + 1,
+                                reminderId: currentReminderId,
+                                title: `处理记录：${reminder.title}`,
+                                patient: reminder.patient,
+                                content: processingText,
+                                time: timeString,
+                                processor: "当前健康管理师"
+                            };
+                            
+                            processingRecords.push(newRecord);
+                        }
+                        
+                        // 向聊天窗口推送处理结果卡片
+                        const now2 = new Date();
+                        const timeString2 = `${now2.getHours().toString().padStart(2, '0')}:${now2.getMinutes().toString().padStart(2, '0')}`;
+                        
+                        const patient = patients.find(p => p.id === currentPatientId);
+                        if (patient && reminder) {
+                            const cardMessage = {
+                                id: chatMessages.length + 1,
+                                sender: "manager",
+                                avatar: "👨‍⚕️",
+                                name: "健康管理师",
+                                time: timeString2,
+                                card: true,
+                                cardType: "plan",
+                                cardTitle: "处理结果通知",
+                                cardContent: `已处理您的${reminder.title}：${processingText}`,
+                                cardFooter: `来自：健康管理师 | 处理时间：${timeString}`
+                            };
+                            
+                            chatMessages.push(cardMessage);
+                            renderChatMessages();
+                        }
+                        
+                        // 隐藏处理记录区域
+                        processingRecordEl.style.display = 'none';
+                        
+                        // 重置按钮状态
+                        saveProcessingBtn.disabled = false;
+                        saveProcessingBtn.textContent = '保存处理';
+                        
+                        // 清空文本区域
+                        processingTextareaEl.value = '';
+                        
+                        // 重新渲染提醒列表
+                        renderReminderList();
+                        
+                        // 更新徽章数量
+                        updateBadgeCounts();
+                        
+                        // 显示成功提示
+                        showToast('处理记录已保存，并已通知患者');
+                    }, 800);
+                }
+            });
+            
+            // 取消处理记录按钮
+            cancelProcessingBtn.addEventListener('click', function() {
+                processingRecordEl.style.display = 'none';
+                processingTextareaEl.value = '';
+                currentReminderId = null;
+            });
+            
+            // 处理记录页面返回按钮事件委托
+            document.addEventListener('click', function(e) {
+                if (e.target && e.target.id === 'backToReminderListBtn') {
+                    reminderListEl.style.display = 'block';
+                    processingRecordListEl.style.display = 'none';
+                    inProcessingRecord = false;
+                }
+            });
+            
+            // 聊天输入框回车发送消息
+            chatInputEl.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+        }
+
+        // ==================== 核心功能函数 ====================
+        /**
+         * 设置当前选中的患者
+         * @param {number} patientId - 患者ID
+         */
+        function setActivePatient(patientId) {
+            currentPatientId = patientId;
+            
+            // 更新患者列表active状态
+            document.querySelectorAll('.patient-item').forEach(item => {
+                item.classList.remove('active');
+                if (parseInt(item.dataset.id) === patientId) {
+                    item.classList.add('active');
+                }
+            });
+            
+            // 更新当前患者信息
+            const patient = patients.find(p => p.id === patientId);
+            if (patient) {
+                currentPatientNameEl.textContent = `${patient.name} (${patient.lesionGrade}术后)`;
+                currentPatientAvatarEl.textContent = patient.avatar;
+                patientCardAvatarEl.textContent = patient.avatar;
+                patientCardNameEl.textContent = patient.name;
+                
+                // 根据HPV类型设置头像颜色
+                let avatarColor = '#1677ff';
+                if (patient.hpvType.includes('16')) avatarColor = '#fa541c';
+                if (patient.hpvType.includes('18')) avatarColor = '#52c41a';
+                if (patient.hpvType.includes('CIN3')) avatarColor = '#722ed1';
+                
+                currentPatientAvatarEl.style.backgroundColor = avatarColor;
+                patientCardAvatarEl.style.backgroundColor = avatarColor;
+            }
+        }
+
+        /**
+         * 发送消息
+         */
+        function sendMessage() {
+            const messageText = chatInputEl.value.trim();
+            if (!messageText) return;
+            
+            // 获取当前时间
+            const now = new Date();
+            const timeString = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+            
+            // 创建新消息
+            const newMessage = {
+                id: chatMessages.length + 1,
+                sender: "manager",
+                avatar: "👨‍⚕️",
+                name: "健康管理师",
+                time: timeString,
+                content: messageText
+            };
+            
+            // 添加到消息列表
+            chatMessages.push(newMessage);
+            
+            // 重新渲染消息列表
+            renderChatMessages();
+            
+            // 清空输入框
+            chatInputEl.value = '';
+            chatInputEl.focus();
+            
+            // 模拟患者回复（延迟1.5秒）
+            setTimeout(() => {
+                const patient = patients.find(p => p.id === currentPatientId);
+                if (patient) {
+                    const patientReply = {
+                        id: chatMessages.length + 1,
+                        sender: "patient",
+                        avatar: patient.avatar,
+                        name: patient.name,
+                        time: `${now.getHours().toString().padStart(2, '0')}:${(now.getMinutes() + 1).toString().padStart(2, '0')}`,
+                        content: "谢谢医生的解答，我会按照您的建议执行的。"
+                    };
+                    
+                    chatMessages.push(patientReply);
+                    renderChatMessages();
+                }
+            }, 1500);
+        }
+
+        /**
+         * 生成AI答案
+         */
+        function generateAIAnswer() {
+            const question = aiQuestionEl.value.trim();
+            if (!question) {
+                showToast('请输入问题', 'warning');
+                return;
+            }
+            
+            // 模拟生成中状态
+            generateAnswerBtn.disabled = true;
+            generateTextEl.innerHTML = '<span class="loading"></span>生成中...';
+            
+            // 模拟AI生成答案（延迟1.5秒）
+            setTimeout(() => {
+                // 根据问题类型生成不同的答案
+                let aiAnswer = '';
+                
+                if (question.includes('复查频率') || question.includes('复查时间')) {
+                    aiAnswer = `根据诊疗指南，CIN2级患者术后复查频率建议如下：
+                    
+术后第1个月：复查白带常规，评估有无感染；
+术后第3个月：复查HPV和TCT，评估病毒载量和细胞学变化；
+术后第6个月：复查HPV和TCT，必要时行阴道镜检查；
+术后第12个月：全面复查，包括HPV、TCT和阴道镜。
+
+若连续两次HPV和TCT结果正常，可延长至每年复查一次。期间如有异常出血、腹痛等症状，应及时就诊。`;
+                } else if (question.includes('HPV阳性') || question.includes('日常注意')) {
+                    aiAnswer = `HPV阳性患者日常注意事项：
+
+1. 增强免疫力
+- 规律作息，保证充足睡眠
+- 均衡饮食，多摄入富含维生素的食物
+- 适度运动，每周至少150分钟中等强度运动
+
+2. 个人卫生
+- 保持外阴清洁干燥
+- 避免使用刺激性洗液
+- 经期勤换卫生巾
+
+3. 性生活注意事项
+- 使用安全套，减少交叉感染风险
+- 避免多个性伴侣
+- 性伴侣建议同时检查HPV
+
+4. 定期复查
+- 严格按照医嘱复查HPV和TCT
+- 如有异常出血、分泌物增多等症状及时就医
+
+5. 心理调节
+- 保持乐观心态，HPV感染不等于宫颈癌
+- 避免过度焦虑，积极面对治疗`;
+                } else if (question.includes('术后护理') || question.includes('手术后')) {
+                    aiAnswer = `宫颈锥切术后护理要点：
+
+术后1-2周
+- 避免重体力劳动和剧烈运动
+- 禁止性生活、盆浴、游泳
+- 观察阴道出血量，如超过月经量需及时就医
+- 保持外阴清洁，可淋浴但避免冲洗阴道
+
+术后1个月
+- 复查伤口愈合情况
+- 可逐渐恢复轻体力工作
+- 仍禁止性生活
+
+术后2-3个月
+- 根据医嘱复查HPV和TCT
+- 可恢复性生活，但建议使用安全套
+- 避免骑自行车、长时间久坐
+
+长期注意事项
+- 坚持定期复查
+- 注意观察月经变化
+- 如有异常出血、腹痛、发热等症状及时就诊
+
+饮食建议
+- 多摄入高蛋白食物促进伤口愈合
+- 多吃新鲜蔬菜水果
+- 避免辛辣刺激食物`;
+                } else {
+                    aiAnswer = `针对患者问题，以下是专业建议：
+
+宫颈癌前病变（CIN）是宫颈上皮细胞的异常增生，分为CIN1、CIN2、CIN3三级。CIN1级有较高自愈可能，建议定期观察；CIN2-3级需要积极治疗，常用方法为宫颈锥切术（LEEP刀）。
+
+治疗关键点：
+1. 规范手术清除病变组织
+2. 术后定期复查监测HPV和细胞学变化
+3. 提高免疫力辅助病毒清除
+4. 心理疏导减轻患者焦虑
+
+预后情况：
+- CIN2级锥切术后治愈率约90%
+- 术后HPV转阴率约70-80%
+- 复发风险约5-10%，需长期随访
+
+请根据患者具体分级、年龄、生育需求制定个体化治疗方案。`;
+                }
+                
+                // 显示答案区域
+                aiAnswerContainerEl.style.display = 'block';
+                aiAnswerEditorEl.value = aiAnswer;
+                
+                // 恢复按钮状态
+                generateAnswerBtn.disabled = false;
+                generateTextEl.textContent = '生成答案';
+                
+                // 滚动到答案区域
+                aiAnswerContainerEl.scrollIntoView({ behavior: 'smooth' });
+                
+                // 显示成功提示
+                showToast('AI答案生成完成');
+            }, 1500);
+        }
+
+        /**
+         * 格式化文本
+         * @param {string} formatType - 格式化类型：bold（加粗）、underline（下划线）
+         */
+        function formatText(formatType) {
+            const textarea = aiAnswerEditorEl;
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const selectedText = textarea.value.substring(start, end);
+            
+            if (!selectedText) {
+                showToast('请先选择要格式化的文本', 'warning');
+                return;
+            }
+            
+            let formattedText = '';
+            let message = '';
+            
+            if (formatType === 'bold') {
+                formattedText = `**${selectedText}**`;
+                message = '文本已加粗';
+            } else if (formatType === 'underline') {
+                formattedText = `__${selectedText}__`;
+                message = '文本已添加下划线';
+            }
+            
+            // 替换选中的文本
+            const newText = textarea.value.substring(0, start) + formattedText + textarea.value.substring(end);
+            textarea.value = newText;
+            
+            // 恢复选中状态
+            textarea.focus();
+            textarea.setSelectionRange(start, start + formattedText.length);
+            
+            showToast(message);
+        }
+
+        /**
+         * 处理提醒
+         * @param {number} reminderId - 提醒ID
+         */
+        function processReminder(reminderId) {
+            currentReminderId = reminderId;
+            const reminder = reminders.find(r => r.id === reminderId);
+            if (reminder) {
+                processingTitleEl.textContent = `处理提醒：${reminder.title}`;
+                processingRecordEl.style.display = 'block';
+                processingTextareaEl.focus();
+                
+                // 滚动到处理记录区域
+                processingRecordEl.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        /**
+         * 标记提醒为已读
+         * @param {number} reminderId - 提醒ID
+         */
+        function markReminderAsRead(reminderId) {
+            const reminderIndex = reminders.findIndex(r => r.id === reminderId);
+            if (reminderIndex !== -1) {
+                reminders[reminderIndex].unread = false;
+                renderReminderList();
+                updateBadgeCounts();
+                showToast('提醒已标记为已读');
+            }
+        }
+
+        /**
+         * 删除提醒
+         * @param {number} reminderId - 提醒ID
+         */
+        function deleteReminder(reminderId) {
+            const reminderIndex = reminders.findIndex(r => r.id === reminderId);
+            if (reminderIndex !== -1 && reminders[reminderIndex].status === 'processed') {
+                if (confirm('确定要删除这条提醒吗？')) {
+                    reminders.splice(reminderIndex, 1);
+                    renderReminderList();
+                    updateBadgeCounts();
+                    showToast('提醒已删除');
+                }
+            }
+        }
+
+        /**
+         * 显示Toast提示
+         * @param {string} message - 提示消息
+         * @param {string} type - 提示类型：success（默认）、warning、error
+         */
+        function showToast(message, type = 'success') {
+            // 创建Toast元素
+            const toast = document.createElement('div');
+            toast.className = 'toast-message';
+            toast.textContent = message;
+            
+            // 根据类型设置样式
+            let backgroundColor = '#52c41a';
+            if (type === 'warning') backgroundColor = '#faad14';
+            if (type === 'error') backgroundColor = '#ff4d4f';
+            
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background-color: ${backgroundColor};
+                color: white;
+                padding: 12px 20px;
+                border-radius: 6px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                z-index: 1000;
+                font-size: 14px;
+                animation: slideIn 0.3s ease-out, fadeOut 0.3s ease-in 2.7s;
+                animation-fill-mode: forwards;
+            `;
+            
+            // 添加到页面
+            document.body.appendChild(toast);
+            
+            // 3秒后移除
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 3000);
+            
+            // 添加动画关键帧
+            if (!document.querySelector('#toast-animations')) {
+                const style = document.createElement('style');
+                style.id = 'toast-animations';
+                style.textContent = `
+                    @keyframes slideIn {
+                        from { transform: translateX(100%); opacity: 0; }
+                        to { transform: translateX(0); opacity: 1; }
+                    }
+                    @keyframes fadeOut {
+                        from { opacity: 1; }
+                        to { opacity: 0; }
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+        }
+
+        // ==================== 页面初始化 ====================
+        // 当DOM加载完成后初始化页面
+        document.addEventListener('DOMContentLoaded', initPage);
+    </script>
+</body>
+</html>
